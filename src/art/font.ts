@@ -67,7 +67,10 @@ export function textWidth(s: string): number {
   return s.length === 0 ? 0 : s.length * ADVANCE - 1;
 }
 
-/** Draw `s` with its top-left pixel at (x, y). `glow` is a (usually translucent) halo colour. */
+/**
+ * Draw `s` with its top-left pixel at (x, y). `glow` is a (usually translucent) colour drawn as a
+ * one-pixel shadow down and right: a halo all round would fill the gaps inside these tiny letters.
+ */
 export function drawText(
   ctx: CanvasRenderingContext2D,
   s: string,
@@ -80,12 +83,11 @@ export function drawText(
   const cy = Math.floor(y);
   for (const raw of s) {
     const rows = GLYPHS[raw.toUpperCase()] ?? GLYPHS['?'];
-    for (let j = 0; j < GLYPH_H; j++) {
-      for (let i = 0; i < GLYPH_W; i++) {
-        if (!(rows[j] & (4 >> i))) continue;
-        if (glow) {
-          ctx.fillStyle = glow;
-          ctx.fillRect(cx + i - 1, cy + j - 1, 3, 3);
+    if (glow) {
+      ctx.fillStyle = glow;
+      for (let j = 0; j < GLYPH_H; j++) {
+        for (let i = 0; i < GLYPH_W; i++) {
+          if (rows[j] & (4 >> i)) ctx.fillRect(cx + i + 1, cy + j + 1, 1, 1);
         }
       }
     }
