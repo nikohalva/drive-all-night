@@ -175,6 +175,11 @@ export class CityScene extends Phaser.Scene {
     for (const key of ['DOWN', 'S']) kb.on(`keydown-${key}`, () => this.moveRow(1));
     for (const key of ['ENTER', 'SPACE']) kb.on(`keydown-${key}`, () => this.choose());
     kb.on('keydown-U', () => this.unfit());
+    kb.on('keydown-V', () => {
+      if (this.locked) return;
+      this.locked = true;
+      this.scene.launch('stats', { from: 'city' });
+    });
     kb.on('keydown-ESC', () => this.leave());
     this.events.once('shutdown', () => kb.removeAllListeners());
   }
@@ -373,7 +378,7 @@ export class CityScene extends Phaser.Scene {
     const name = e ? escortStats(e).name : '?';
     const hp = e ? `HP ${Math.ceil(e.hp)}/${escortStats(e).hp}` : '';
     if (entry.kind === 'switch') {
-      return { text: `DRIVE ${name}  ${hp}`, color: PAL.pink, detail: 'MAKE IT YOUR RIG AGAIN; THE ONE YOU DRIVE IS PARKED HERE' };
+      return { text: `DRIVE ${name}  ${hp}`, color: PAL.pink, detail: 'MAKE IT YOUR RIG AGAIN. THE ONE YOU DRIVE IS PARKED HERE' };
     }
     if (entry.kind === 'sell-rig') {
       return { text: `SELL ${name}`, right: `+${e ? vehicleResale(e) : 0} CR`, color: PAL.red, detail: 'SOLD WITH ITS PARTS. ENTER TWICE' };
@@ -467,7 +472,7 @@ export class CityScene extends Phaser.Scene {
         }
         if (row.kind === 'hull' && this.pendingPart !== cursor && funds(s) >= row.price) {
           this.pendingPart = cursor;
-          this.say('ENTER AGAIN TO BUY. YOUR OLD RIG IS PARKED WITH ITS PARTS; THE NEW ONE HAS BASIC GEAR', false);
+          this.say('ENTER AGAIN TO BUY. YOUR OLD RIG IS PARKED WITH ITS PARTS. THE NEW ONE HAS BASIC GEAR', false);
           break;
         }
         this.pendingPart = null;
@@ -822,7 +827,7 @@ export class CityScene extends Phaser.Scene {
       this.text(ctx, name, x + 6, 30, i === this.tab ? PAL.white : '#8a7aaa');
       x += w + 4;
     });
-    this.text(ctx, 'LEFT/RIGHT: TAB  UP/DOWN: PICK  ENTER: DO IT', 6, 42, '#6a5a8a');
+    this.text(ctx, 'LEFT/RIGHT: TAB  UP/DOWN: PICK  ENTER: DO IT  V: VEHICLE STATS', 6, 42, '#6a5a8a');
 
     // list
     this.panel(ctx, LIST_X, LIST_Y - 2, LIST_W, VISIBLE_ROWS * ROW_H + 6);

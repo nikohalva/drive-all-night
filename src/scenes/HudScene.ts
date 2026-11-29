@@ -163,6 +163,7 @@ export class HudScene extends Phaser.Scene {
     if (d.down > 0) info(`${d.down} DOWN`, PAL.red);
     if (d.hurt > 0) info(`${d.hurt} HURT`, PAL.amber);
     info('C CREW', '#7a6a9a');
+    info('V STATS', '#7a6a9a');
     info(d.turboWait > 0 ? `TURBO ${d.turboWait}S` : 'X TURBO', d.turboWait > 0 ? '#5a4a7a' : PAL.cyanPale);
 
     // strip map: dawn on the left, sunset on the right

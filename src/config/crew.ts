@@ -54,6 +54,13 @@ export const escortSeats = (tier: Tier): number => tier + 1;
 /** People who can wait without a seat. Their wages keep hoarding in check. */
 export const RESERVE_SEATS: Record<HullId, number> = { scout: 3, hauler: 6, juggernaut: 10 };
 
+export const CREW_XP = {
+  /** Seconds of work to leave Green, Able and Seasoned. */
+  NEEDED: [240, 1200, 3600] as const,
+  /** What a won fight is worth, in seconds of work. */
+  BATTLE: 60,
+};
+
 /** World seconds of road that one wage pays for. */
 export const PAY_PERIOD = 1200;
 /** Wage per pay period, by skill. The reserve earns half. */

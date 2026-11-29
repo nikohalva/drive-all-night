@@ -15,7 +15,7 @@ import {
 } from '../game/session';
 import { caravanStats, isWrecked } from '../sim/caravan';
 import { advance } from '../sim/clock';
-import { crewTime, isCrewed } from '../sim/crew';
+import { crewTime, isCrewed, levelUps } from '../sim/crew';
 import { Convoy, convoyDistances } from '../sim/convoy';
 import { clearOffset, collectorLanes, easeOffset, offsetSpot } from '../sim/lanes';
 import { forwardSpeed, stepDriving, type DriveEnv, type Kinematics } from '../sim/driving';
@@ -70,7 +70,7 @@ import { ParticleLayer } from './drive/particles-layer';
 import { PiratesMap } from './drive/pirates-map';
 import { RescueFlow } from './drive/rescue-flow';
 
-type KeyMap = Record<'W' | 'A' | 'S' | 'D' | 'F' | 'E' | 'H' | 'M' | 'C' | 'X', Phaser.Input.Keyboard.Key>;
+type KeyMap = Record<'W' | 'A' | 'S' | 'D' | 'F' | 'E' | 'H' | 'M' | 'C' | 'X' | 'V', Phaser.Input.Keyboard.Key>;
 type CitySpot = { id: CityId; x: number; y: number };
 
 /** Pixels of ground travelled per tread animation frame. */
@@ -201,7 +201,7 @@ export class DriveScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('keyboard input is required');
     this.cursors = kb.createCursorKeys();
-    this.keys = kb.addKeys('W,A,S,D,F,E,H,M,C,X') as KeyMap;
+    this.keys = kb.addKeys('W,A,S,D,F,E,H,M,C,X,V') as KeyMap;
 
     hooks.onDestroyed = (reason) => this.handleDestroyed(reason);
     if (!this.scene.isActive('hud')) this.scene.launch('hud');
@@ -301,7 +301,15 @@ export class DriveScene extends Phaser.Scene {
     const heat = heatDps(nk.y, tNew);
     if (heat > 0 && dt > 0) vehicle = { ...vehicle, hp: Math.max(0, vehicle.hp - heat * dt) };
 
-    setState(crewTime({ ...prev, t: tNew, player: { x: nk.x, y: nk.y, heading: nk.heading }, vehicle }, dt));
+    const moved = { ...prev, t: tNew, player: { x: nk.x, y: nk.y, heading: nk.heading }, vehicle };
+    const worked = crewTime(moved, dt);
+    setState(worked);
+    const risen = levelUps(moved, worked);
+    if (risen.length > 0) {
+      ui.toast = risen.slice(0, 2).join('. ');
+      ui.toastUntil = time + 5000;
+      sound.play('win');
+    }
 
     // scouts widen how far the caravan sees; a mine is found once it comes into sight
     const found = discoverMines(getState(), nk.x, nk.y, caravan.sight);
@@ -368,6 +376,12 @@ export class DriveScene extends Phaser.Scene {
     if (mapPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) this.openMap();
     const crewPressed = Phaser.Input.Keyboard.JustDown(this.keys.C);
     if (crewPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) this.openCrew();
+    const statsPressed = Phaser.Input.Keyboard.JustDown(this.keys.V);
+    if (statsPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) {
+      this.frozen = true;
+      this.k = { ...this.k, vx: 0, vy: 0 };
+      this.scene.launch('stats', { from: 'drive' });
+    }
     const helpPressed = Phaser.Input.Keyboard.JustDown(this.keys.H);
     if (helpPressed && ui.broken && !this.frozen && !this.destroyedPending && !this.rescue.active) this.rescue.begin();
 

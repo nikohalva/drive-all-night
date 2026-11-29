@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.14.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.15.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -17,6 +17,7 @@ A new game starts with six story slides: Enter for the next, Left to go back, Es
 | X | turbo boost |
 | M | world map (Z zooms) |
 | C | crew |
+| V | stat sheets for the caravan and vehicles (also in cities) |
 | N | sound: all, effects only, off |
 
 ## Sound
@@ -186,6 +187,20 @@ Only the best fit person of each role counts in a vehicle.
 - **Wounds** come from battle damage; a wrecked vehicle is very dangerous.
 - **Healing** happens slowly on the road, or at once in a city (SERVICES, 1 credit per health point).
 - **Recruits:** four per city, changing every 15 minutes.
+
+## Experience
+
+| From | To | Work needed | A won fight counts as |
+|---|---|---|---|
+| Green | Able | 4 minutes on the road | 1 minute |
+| Able | Seasoned | 20 minutes | 1 minute |
+| Seasoned | Legend | 60 minutes | 1 minute |
+
+Only people aboard a vehicle, fit and paid, learn. The reserve does not, nor does time spent in shelter or on the shuttle. A new level raises the wage. The crew screen shows progress.
+
+## Stat sheets
+
+Press **V** on the road or in a city. Left and Right turn between the caravan and each vehicle. Each stat has a bar showing how good it is against the best in the game, and the parts and people that make it.
 
 ## Wages
 

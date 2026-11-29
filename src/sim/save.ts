@@ -64,6 +64,7 @@ function looksLikeGameState(x: unknown): x is GameState {
     if (![0, 1, 2, 3].includes(m.skill as number)) return false;
     if (m.post !== null && m.post !== 'lead' && !isNum(m.post)) return false;
     if (!isNum(m.owed) || !isNum(m.missed)) return false;
+    if (m.xp !== undefined && !isNum(m.xp)) return false;
   }
   if (!isNum(x.bank) || !isObj(x.garages)) return false;
   for (const g of Object.values(x.garages)) {
