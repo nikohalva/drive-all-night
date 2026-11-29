@@ -96,6 +96,7 @@ function leadSheet(s: GameState): Sheet {
     stats: [
       stat('SPEED', whole(speed), speed, BEST.speed, [
         ...(engine ? [`${engine.name.toUpperCase()} ${engine.stats.topSpeed}`] : []),
+        ...(hull.speedFactor < 1 ? [`${hull.name.toUpperCase()} WEIGHT -${Math.round((1 - hull.speedFactor) * 100)}%`] : []),
         ...driverLine(s, 'lead'),
       ]),
       stat('HULL', `${Math.ceil(s.vehicle.hp)}/${v.maxHp}`, v.maxHp, BEST.hull, [

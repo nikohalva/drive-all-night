@@ -1,6 +1,6 @@
 {
   "name": "drive-all-night",
-  "version": "0.17.1-alpha",
+  "version": "0.18.0-alpha",
   "private": true,
   "type": "module",
   "scripts": {

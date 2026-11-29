@@ -128,10 +128,11 @@ test('brace halves incoming damage; a repair kit heals the lead', () => {
 });
 
 test('scouts make fleeing easier', () => {
-  const alone = startBattle(newGame(1), makePirateGroup(hit, 1, true));
+  // the same hauler, without the escorts
+  const alone = startBattle(ok(buyHull({ ...newGame(1), credits: 99999 }, 'hauler')), makePirateGroup(hit, 1, true));
   const withScout = startBattle(caravanGame(), makePirateGroup(hit, 1, true));
   // the caravan moves at its slowest speed (guardian 75) vs the pirate's 74; one scout adds 10%
-  const roll = () => 0.42;
+  const roll = () => 0.34;
   expect(resolveRound(alone, { [lead(alone).uid]: { type: 'flee' } }, roll).outcome).toBe('ongoing');
   expect(resolveRound(withScout, { [lead(withScout).uid]: { type: 'flee' } }, roll).outcome).toBe('fled');
 });

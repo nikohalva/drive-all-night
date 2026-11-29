@@ -83,8 +83,9 @@ export function vehicleStats(v: VehicleState): VehicleStats {
 
   return {
     maxHp: hull.baseHp + sum('hpBonus'),
-    topSpeed: bestEngine?.stats.topSpeed ?? 0,
-    accel: bestEngine?.stats.accel ?? 0,
+    // the heavier the hull, the less it gets out of the same engine
+    topSpeed: Math.round((bestEngine?.stats.topSpeed ?? 0) * hull.speedFactor),
+    accel: Math.round((bestEngine?.stats.accel ?? 0) * hull.speedFactor),
     tankCap: sum('tankCap'),
     collectRadius,
     cargoCap: sum('cargoCap'),
