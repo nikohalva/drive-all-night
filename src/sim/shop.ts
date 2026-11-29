@@ -34,6 +34,7 @@ const SLOT_NAME: Record<SlotType, string> = {
   cargo: 'CARGO',
   armor: 'ARMOR',
   weapon: 'WEAPON',
+  radar: 'RADAR',
 };
 
 const SECTION: Record<SlotType, string> = {
@@ -43,6 +44,7 @@ const SECTION: Record<SlotType, string> = {
   cargo: 'CARGO HOLDS',
   armor: 'ARMOR',
   weapon: 'WEAPONS',
+  radar: 'RADAR',
 };
 
 /** The shop heading an item is listed under. */
@@ -67,19 +69,22 @@ function partSummary(p: Part): string {
       return `HOLD ${st.cargoCap}`;
     case 'armor':
       return `ARMOR ${st.armor} HP +${st.hpBonus}`;
+    case 'radar':
+      return `RANGE ${st.sight}`;
     case 'weapon':
       return `DMG ${st.damage} ACC ${Math.round((st.accuracy ?? 0) * 100)}%`;
   }
 }
 
 /** The stat each slot type is judged by, and its label in the shop. */
-const MAIN_STAT: Record<SlotType, { key: 'topSpeed' | 'tankCap' | 'collectRadius' | 'cargoCap' | 'armor' | 'damage'; label: string }> = {
+const MAIN_STAT: Record<SlotType, { key: 'topSpeed' | 'tankCap' | 'collectRadius' | 'cargoCap' | 'armor' | 'damage' | 'sight'; label: string }> = {
   engine: { key: 'topSpeed', label: 'SPEED' },
   tank: { key: 'tankCap', label: 'TANK' },
   collector: { key: 'collectRadius', label: 'SWEEP' },
   cargo: { key: 'cargoCap', label: 'HOLD' },
   armor: { key: 'armor', label: 'ARMOR' },
   weapon: { key: 'damage', label: 'DMG' },
+  radar: { key: 'sight', label: 'RADAR' },
 };
 
 /** How `part` compares with the best part currently fitted in the same slot type. */

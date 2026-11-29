@@ -54,7 +54,7 @@ test('the caravan sheet says what sets its speed and how far it sees', () => {
   s = { ...s, crew: [...s.crew, hand({ id: 9, role: 'comms' })] };
   const sheet = caravanSheet(s);
   expect(stat(sheet, 'SPEED')).toMatchObject({ value: '80', because: ['SET BY YOUR RIG, THE SLOWEST'] });
-  expect(stat(sheet, 'DETECTION')).toMatchObject({ value: '1400', because: ['BASE 700', 'NIGHT FOX MK1 +400', 'COMMS/NAV +300'] });
+  expect(stat(sheet, 'DETECTION')).toMatchObject({ value: '1300', because: ['EYES 300', 'BEST RADAR +600 (YOUR RIG)', 'NIGHT FOX MK1 +400'] });
   expect(stat(sheet, 'FUEL').value).toBe('40/40');
   expect(stat(sheet, 'FUEL').because[0]).toMatch(/AT FULL THROTTLE/);
 });

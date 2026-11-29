@@ -3,9 +3,10 @@ import { BALANCE } from '../config/balance';
 import { HULLS, PARTS, SLOT_TYPES } from '../config/catalog';
 import { CREW, PAY_PERIOD, ROLE_NAME, type CrewRole } from '../config/crew';
 import { CARAVAN_CAP, ESCORT_FUEL_PER_SECOND, escortDef } from '../config/escorts';
-import { BASE_SIGHT, caravanStats, isWrecked } from './caravan';
+import { caravanStats, isWrecked } from './caravan';
 import { caravanBonus, crewAt, crewGun, driverSpeed, isCrewed, isFit, leadTopSpeed, seatsAt, wageOf, wagesDue, type Post } from './crew';
 import { escortStats } from './escort-stats';
+import { EYE_SIGHT, radarId, radarReach } from './radar';
 import type { GameState } from './game-state';
 import { vehicleStats } from './vehicle';
 
@@ -69,6 +70,17 @@ const crewStat = (s: GameState, post: Post): Stat => {
   return stat('CREW', `${aboard.length}/${seats}`, aboard.length, seats || 1, lines);
 };
 
+function radarStat(s: GameState, post: Post): Stat {
+  const id = radarId(s, post);
+  const part = id ? PARTS[id] : undefined;
+  const reach = Math.round(radarReach(s, post));
+  const officer = working(s, post, 'comms');
+  return stat('RADAR', whole(reach), reach, BEST.sight, [
+    part ? `${part.name.toUpperCase()} ${part.stats.sight}` : 'NO RADAR FITTED',
+    ...(part && officer ? [`COMMS ${officer.name} +${Math.round(CREW.COMMS_RADAR * officer.skill * 100)}%`] : []),
+  ]);
+}
+
 function leadSheet(s: GameState): Sheet {
   const v = vehicleStats(s.vehicle);
   const hull = HULLS[s.vehicle.hullId];
@@ -96,6 +108,7 @@ function leadSheet(s: GameState): Sheet {
       stat('SWEEP', whole(v.collectRadius), v.collectRadius, BEST.sweep, named('collector').map((p) => `${p.name.toUpperCase()} ${p.stats.collectRadius}`)),
       stat('HOLD', whole(v.cargoCap), v.cargoCap, BEST.hold, named('cargo').map((p) => `${p.name.toUpperCase()} ${p.stats.cargoCap}`)),
       stat('TANK', whole(v.tankCap), v.tankCap, BEST.tank, named('tank').map((p) => `${p.name.toUpperCase()} ${p.stats.tankCap}`)),
+      radarStat(s, 'lead'),
       crewStat(s, 'lead'),
     ],
   };
@@ -132,7 +145,7 @@ export function vehicleSheet(s: GameState, post: 'lead' | number): Sheet {
   if (st.sight) stats.push(stat('SIGHT', `+${st.sight}`, st.sight, BEST.sight, ['ADDED TO CARAVAN DETECTION']));
   if (st.heal) stats.push(stat('HEAL', whole(st.heal), st.heal, 55, ['REPAIRS AN ALLY IN BATTLE']));
   if (parts.length) stats.push(stat('PARTS', `${parts.length}`, parts.length, 8, parts));
-  stats.push(crewStat(s, e.id));
+  stats.push(radarStat(s, e.id), crewStat(s, e.id));
   return {
     title: st.name,
     status: isWrecked(e) ? 'WRECKED: REPAIR IT' : isCrewed(s, e.id) ? 'WORKING' : 'NO FIT CREW: DOES NOTHING',
@@ -145,7 +158,11 @@ export function caravanSheet(s: GameState): Sheet {
   const rows = s.caravan.map((e) => ({ e, st: escortStats(e), speed: driverSpeed(s, e.id, escortStats(e).speed) }));
   const slowest = rows.find((r) => r.speed <= c.topSpeed);
   const setBy = leadTopSpeed(s) <= c.topSpeed ? 'YOUR RIG' : (slowest?.st.name ?? 'YOUR RIG');
-  const comms = caravanBonus(s, 'comms');
+  const radars = [
+    { name: 'YOUR RIG', post: 'lead' as const },
+    ...rows.filter((r) => !isWrecked(r.e) && isCrewed(s, r.e.id)).map((r) => ({ name: r.st.name, post: r.e.id })),
+  ].map((r) => ({ ...r, reach: Math.round(radarReach(s, r.post)) }));
+  const best = radars.reduce((a, b) => (b.reach > a.reach ? b : a));
   const scouts = rows.filter((r) => r.st.sight > 0 && !isWrecked(r.e) && isCrewed(s, r.e.id));
   const burn = (BALANCE.FUEL_PER_SECOND * HULLS[s.vehicle.hullId].tier + c.fuelBurnExtra) * c.fuelFactor;
   const medic = caravanBonus(s, 'medic');
@@ -160,9 +177,9 @@ export function caravanSheet(s: GameState): Sheet {
     stats: [
       stat('SPEED', whole(c.topSpeed), c.topSpeed, BEST.speed, [`SET BY ${setBy}, THE SLOWEST`]),
       stat('DETECTION', whole(c.sight), c.sight, BEST.sight, [
-        `BASE ${BASE_SIGHT}`,
+        `EYES ${EYE_SIGHT}`,
+        `BEST RADAR +${best.reach} (${best.name})`,
         ...scouts.map((r) => `${r.st.name} +${r.st.sight}`),
-        ...(comms ? [`COMMS/NAV +${CREW.COMMS_SIGHT * comms}`] : []),
       ]),
       stat('ESCAPE', `+${Math.round(c.fleeBonus * 100)}%`, c.fleeBonus, 0.5, ['ADDED TO FLEE. SPEED COUNTS TOO']),
       stat('FIREPOWER', whole(guns), guns, 250, ['ALL WORKING VEHICLES']),

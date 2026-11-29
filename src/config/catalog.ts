@@ -1,7 +1,7 @@
-export type SlotType = 'engine' | 'tank' | 'collector' | 'cargo' | 'armor' | 'weapon';
+export type SlotType = 'engine' | 'tank' | 'collector' | 'cargo' | 'armor' | 'weapon' | 'radar';
 export type HullId = 'scout' | 'hauler' | 'juggernaut';
 
-export const SLOT_TYPES: readonly SlotType[] = ['engine', 'tank', 'collector', 'cargo', 'armor', 'weapon'];
+export const SLOT_TYPES: readonly SlotType[] = ['engine', 'tank', 'collector', 'cargo', 'armor', 'weapon', 'radar'];
 
 export interface Hull {
   id: HullId;
@@ -22,6 +22,8 @@ export interface PartStats {
   hpBonus?: number;
   damage?: number;
   accuracy?: number;
+  /** Radar range in px. */
+  sight?: number;
 }
 
 export interface Part {
@@ -40,7 +42,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 1,
     price: 0,
     baseHp: 60,
-    slots: { engine: 1, tank: 1, collector: 1, cargo: 1, armor: 1, weapon: 1 },
+    slots: { engine: 1, tank: 1, collector: 1, cargo: 1, armor: 1, weapon: 1, radar: 1 },
   },
   hauler: {
     id: 'hauler',
@@ -48,7 +50,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 2,
     price: 4000,
     baseHp: 140,
-    slots: { engine: 1, tank: 1, collector: 2, cargo: 1, armor: 1, weapon: 2 },
+    slots: { engine: 1, tank: 1, collector: 2, cargo: 1, armor: 1, weapon: 2, radar: 1 },
   },
   juggernaut: {
     id: 'juggernaut',
@@ -56,7 +58,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 3,
     price: 15000,
     baseHp: 300,
-    slots: { engine: 1, tank: 1, collector: 3, cargo: 2, armor: 2, weapon: 3 },
+    slots: { engine: 1, tank: 1, collector: 3, cargo: 2, armor: 2, weapon: 3, radar: 1 },
   },
 };
 
@@ -88,6 +90,9 @@ export const PARTS: Record<string, Part> = Object.fromEntries([
   part('weapon-1', 'Pulse Gun', 'weapon', 1, 0, { damage: 8, accuracy: 0.8 }),
   part('weapon-2', 'Twin Autocannon', 'weapon', 2, 1200, { damage: 14, accuracy: 0.75 }),
   part('weapon-3', 'Arc Lance', 'weapon', 3, 3500, { damage: 24, accuracy: 0.7 }),
+  part('radar-1', 'Sweep Dish', 'radar', 1, 0, { sight: 400 }),
+  part('radar-2', 'Long Array', 'radar', 2, 800, { sight: 800 }),
+  part('radar-3', 'Horizon Eye', 'radar', 3, 2600, { sight: 1300 }),
 ]);
 
 export const REPAIR_KIT = { price: 60, heal: 40 } as const;

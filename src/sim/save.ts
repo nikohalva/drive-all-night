@@ -10,7 +10,7 @@ import { starterVehicle } from './vehicle';
 
 export const SAVE_KEY = 'drive-all-night/save-v1';
 /** The save format this build writes; older formats are upgraded on load. */
-export const CURRENT_SAVE_VERSION = 9;
+export const CURRENT_SAVE_VERSION = 10;
 
 export interface KV {
   getItem(k: string): string | null;
@@ -122,6 +122,22 @@ function returnStartingRig(v: Record<string, unknown>): Record<string, unknown> 
   };
 }
 
+/** Rigs now have a radar slot: give your rig and every old one the basic dish. */
+function fitRadars(v: Record<string, unknown>): Record<string, unknown> {
+  const dish = (fitted: unknown): unknown => (isObj(fitted) ? { ...fitted, radar: fitted.radar ?? ['radar-1'] } : fitted);
+  const rigs = (list: unknown): unknown =>
+    Array.isArray(list)
+      ? list.map((e) => (isObj(e) && isObj(e.rig) ? { ...e, rig: { ...e.rig, fitted: dish(e.rig.fitted) } } : e))
+      : list;
+  const vehicle = isObj(v.vehicle) ? { ...v.vehicle, fitted: dish(v.vehicle.fitted) } : v.vehicle;
+  const garages = isObj(v.garages)
+    ? Object.fromEntries(
+        Object.entries(v.garages).map(([city, g]) => [city, isObj(g) ? { ...g, vehicles: rigs(g.vehicles) } : g]),
+      )
+    : v.garages;
+  return { ...v, vehicle, garages, caravan: rigs(v.caravan) };
+}
+
 /** Bring an older save up to the current format; leaves anything unrecognised alone. */
 function upgrade(x: unknown, release: string): unknown {
   if (!isObj(x) || typeof x.version !== 'number') return x;
@@ -147,6 +163,7 @@ function upgrade(x: unknown, release: string): unknown {
     v = { ...v, version: 8, crew };
   }
   if (v.version === 8) v = { ...(release === COMPENSATION_VERSION ? returnStartingRig(v) : v), version: 9 };
+  if (v.version === 9) v = { ...fitRadars(v), version: 10 };
   return v;
 }
 

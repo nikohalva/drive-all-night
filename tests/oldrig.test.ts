@@ -57,8 +57,8 @@ test('you cannot switch to a rig that cannot lead your caravan', () => {
 test('the old rig can be sold from the garage, parts and all', () => {
   const s = upgraded();
   const sold = ok(sellStored(s, 'citadel', s.garages.citadel!.vehicles[0].id));
-  // scout 250, engine-2 300, five starter parts at 25
-  expect(sold.credits).toBe(s.credits + 250 + 300 + 5 * 25);
+  // scout 250, engine-2 300, six starter parts at 25
+  expect(sold.credits).toBe(s.credits + 250 + 300 + 6 * 25);
   expect(sold.garages.citadel!.vehicles).toEqual([]);
 });
 
@@ -75,7 +75,7 @@ test('the old rig can join the caravan: it needs crew, then works as the rig it 
   expect(unit.guns).toHaveLength(1);
   const hurt = { ...s, caravan: s.caravan.map((e) => ({ ...e, hp: 10 })) };
   expect(ok(repairEscorts(hurt)).caravan[0].hp).toBe(60);
-  expect(ok(sellEscort(s, id)).credits).toBe(s.credits + 250 + 300 + 5 * 25);
+  expect(ok(sellEscort(s, id)).credits).toBe(s.credits + 250 + 300 + 6 * 25);
   expect(ok(parkEscort(s, 'citadel', id)).garages.citadel!.vehicles).toHaveLength(1);
 });
 
@@ -120,7 +120,7 @@ test('the starting rig is only handed back by version 0.10.0', () => {
   for (const later of ['0.10.1-alpha', '0.11.0-alpha', '1.0.0']) {
     const s = deserialize(upgradedSave(), later)!;
     expect(s.garages.citadel!.vehicles).toEqual([]);
-    expect(s.version).toBe(9);
+    expect(s.version).toBe(10);
   }
 });
 

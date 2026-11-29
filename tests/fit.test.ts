@@ -22,7 +22,7 @@ test('each slot lists what is in it, then every part that could go there', () =>
     expect.objectContaining({ type: 'option', slot: 'engine', partId: 'engine-2', from: 'aboard', label: 'FIT DUNE HAMMER', delta: 'SPEED +25' }),
     expect.objectContaining({ type: 'option', slot: 'engine', partId: 'engine-3', from: 'garage', label: 'FIT DUSK CHASER', delta: 'SPEED +50' }),
   ]);
-  expect(rows.filter((r) => r.type === 'slot')).toHaveLength(6);
+  expect(rows.filter((r) => r.type === 'slot')).toHaveLength(7);
 });
 
 test('parts in a garage you cannot use are not offered', () => {

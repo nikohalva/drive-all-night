@@ -17,7 +17,7 @@ export const ROLE_EFFECT: Record<CrewRole, string> = {
   driver: 'FASTER VEHICLE. ON YOUR RIG: LESS FUEL',
   mechanic: 'REPAIRS HULL ON THE MOVE, UP TO 60%',
   gunner: 'MORE DAMAGE AND ACCURACY',
-  comms: 'SEES FARTHER, BETTER ESCAPES',
+  comms: 'GETS MORE OUT OF THE RADAR, BETTER ESCAPES',
   medic: 'HEALS THE CREW AND SAVES LIVES',
 };
 
@@ -93,7 +93,8 @@ export const CREW = {
   MECHANIC_LIMIT: 0.6,
   GUNNER_DAMAGE: 0.08,
   GUNNER_ACCURACY: 0.04,
-  COMMS_SIGHT: 150,
+  /** Extra radar range per comms skill level. */
+  COMMS_RADAR: 0.25,
   COMMS_FLEE: 0.05,
 
   HEAL_PER_SECOND: 0.03,
