@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.14.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.17.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -17,6 +17,7 @@ A new game starts with six story slides: Enter for the next, Left to go back, Es
 | X | turbo boost |
 | M | world map (Z zooms) |
 | C | crew |
+| V | stat sheets for the caravan and vehicles (also in cities) |
 | N | sound: all, effects only, off |
 
 ## Sound
@@ -51,7 +52,7 @@ When you buy a bigger hull, the new one arrives with basic gear. The old rig is 
 | Hauler | 4000 | 140 | 2 | 2 | 1 / 1 | 4 | 4 |
 | Juggernaut | 15000 | 300 | 3 | 3 | 2 / 2 | 6 | 5 |
 
-Every hull has one engine and one tank slot. Bigger hulls burn more fuel: 0.25, 0.5 and 0.75 per second.
+Every hull has one engine, one tank and one radar slot. Bigger hulls burn more fuel: 0.25, 0.5 and 0.75 per second.
 
 ## Fitting (FIT tab)
 
@@ -60,7 +61,7 @@ Every hull has one engine and one tank slot. Bigger hulls burn more fuel: 0.25, 
 
 ### Escort upgrade slots
 
-Every escort has an engine and an armour slot, plus:
+Every escort has an engine, an armour and a radar slot, plus:
 
 | Escort | Extra slots |
 |---|---|
@@ -79,12 +80,23 @@ Parts add to the built-in gear:
 | Collector | sweep +4 / 6 / 9 |
 | Cargo | hold +30 / 70 / 150 |
 | Tank | tank +20 / 40 / 70 |
+| Radar | the full radar range |
 
 Selling an escort sells its fitted parts with it, at the spare-part price.
 
 ### Selling spare parts
 
 At the bottom of the **SHOP** tab, press Enter twice on a spare (aboard or in this city's garage). A city pays half the list price, or 25 for starter gear. Debt is paid first.
+
+## Detection
+
+How far the caravan sees mines, wrecks and the like:
+
+- 300 by eye,
+- plus the **best** radar among your rig and working escorts, improved by a comms officer on that vehicle,
+- plus each working Night Fox's sight.
+
+The starting rig sees 700. Radars do not stack, and they do not make raiders stronger.
 
 ## Parts
 
@@ -110,6 +122,9 @@ Prices are before the city's price factor. Tier 1 is the starter gear.
 | Pulse Gun (weapon) | 1 | 0 | damage 8, accuracy 80% |
 | Twin Autocannon | 2 | 1200 | damage 14, accuracy 75% |
 | Arc Lance | 3 | 3500 | damage 24, accuracy 70% |
+| Sweep Dish (radar) | 1 | 0 | range 400 |
+| Long Array | 2 | 800 | range 800 |
+| Horizon Eye | 3 | 2600 | range 1300 |
 
 - Armor reduces each hit by its value. It does not help against sun heat.
 - Each fitted weapon fires. Only the fastest engine counts.
@@ -157,7 +172,7 @@ You are the **Road Captain**: always aboard, never hurt, no bonus.
 | Driver | +4% speed; on your rig also 6% less fuel |
 | Mechanic | repairs 0.04 hull per second while driving, up to 60% |
 | Gunner | +8% damage, +4% accuracy |
-| Comms & Navigation | +150 sight, +5% flee (best in the caravan) |
+| Comms & Navigation | +25% range from the radar on their vehicle; +5% flee (best in the caravan) |
 | Medic | faster healing, 20% chance to save a dying person |
 
 Only the best fit person of each role counts in a vehicle.
@@ -186,6 +201,20 @@ Only the best fit person of each role counts in a vehicle.
 - **Wounds** come from battle damage; a wrecked vehicle is very dangerous.
 - **Healing** happens slowly on the road, or at once in a city (SERVICES, 1 credit per health point).
 - **Recruits:** four per city, changing every 15 minutes.
+
+## Experience
+
+| From | To | Work needed | A won fight counts as |
+|---|---|---|---|
+| Green | Able | 4 minutes on the road | 1 minute |
+| Able | Seasoned | 20 minutes | 1 minute |
+| Seasoned | Legend | 60 minutes | 1 minute |
+
+Only people aboard a vehicle, fit and paid, learn. The reserve does not, nor does time spent in shelter or on the shuttle. A new level raises the wage. The crew screen shows progress.
+
+## Stat sheets
+
+Press **V** on the road or in a city. Left and Right turn between the caravan and each vehicle. Each stat has a bar showing how good it is against the best in the game, and the parts and people that make it.
 
 ## Wages
 
@@ -296,6 +325,8 @@ Twelve mines, open only at night. A baron's temper sets the starting standing an
 - No wages build up while sheltering. You can save in a vacant mine.
 
 ## Escaping
+
+- **Speed zoom:** the view pulls back as you speed up, showing about 40% more in each direction at top speed, and closes in again when you slow.
 
 - Raiders always appear behind you or off to the rear, never ahead.
 - Close to a city its guns keep raiders away: none appear, and chasers break off.

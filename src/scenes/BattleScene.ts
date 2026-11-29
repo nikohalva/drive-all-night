@@ -21,7 +21,8 @@ import {
   type OrderType,
   type Unit,
 } from '../sim/battle';
-import { applyInjuries } from '../sim/crew';
+import { applyInjuries, grantXp, levelUps } from '../sim/crew';
+import { CREW_XP } from '../config/crew';
 import type { Pirate } from '../sim/pirates';
 import { applySalvage } from '../sim/salvage';
 import { makeRng, randomSeed } from '../sim/rng';
@@ -307,8 +308,9 @@ export class BattleScene extends Phaser.Scene {
     const hurt = applyInjuries(state, applyBattleResult(state, this.battle, loot), this.rng);
     const salvage =
       this.battle.outcome === 'won' ? applySalvage(hurt.state, this.enemies0, this.rng) : { state: hurt.state, report: [] };
-    const next = salvage.state;
+    const next = grantXp(salvage.state, this.battle.outcome === 'won' ? CREW_XP.BATTLE : 0);
     const report = hurt.report;
+    const risen = levelUps(salvage.state, next);
     setState(next);
     const wrecked = hurt.state.caravan.filter((e) => e.hp <= 0).length - state.caravan.filter((e) => e.hp <= 0).length;
     if (this.battle.outcome === 'won') {
@@ -323,7 +325,7 @@ export class BattleScene extends Phaser.Scene {
     }
     if (wrecked > 0) this.resultLines.push(`${wrecked} ESCORT${wrecked > 1 ? 'S' : ''} WRECKED - REPAIR IN A CITY`);
     if (report.length > 3) report.splice(2, report.length - 2, `AND ${report.length - 2} MORE CASUALTIES`);
-    const news = [...salvage.report.slice(0, 3), ...report];
+    const news = [...salvage.report.slice(0, 2), ...risen.slice(0, 2), ...report];
     this.resultLines.push(...news);
     // salvage and casualties need time to be read
     this.time.delayedCall(RESULT_MS + news.length * 700, () => {

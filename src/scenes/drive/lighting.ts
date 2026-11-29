@@ -20,6 +20,8 @@ export interface LightingFrame {
   scorchDepth: number;
   secondsUntilDawn: number;
   dt: number;
+  /** The camera's current zoom; the overlays are drawn in screen pixels regardless. */
+  zoom: number;
 }
 
 /** Screen-space mood: night darkness, the striped sunset band, day glare, dawn haze, headlights. */
@@ -37,6 +39,11 @@ export class Lighting {
 
   update(f: LightingFrame): void {
     this.darkAlpha += (DARKNESS[f.zone] - this.darkAlpha) * Math.min(1, f.dt * 2);
+    // undo the camera zoom, which would otherwise shrink the screen-space overlays too
+    const k = 1 / f.zoom;
+    for (const g of [this.dark, this.sun, this.glow]) {
+      g.setScale(k).setPosition((VIEW_W / 2) * (1 - k), (VIEW_H / 2) * (1 - k));
+    }
     this.drawDarkness();
     this.drawSunAndHaze(f);
     this.drawGlow(f);
@@ -53,7 +60,7 @@ export class Lighting {
   private drawSunAndHaze(f: LightingFrame): void {
     const g = this.sun;
     g.clear();
-    const lineY = Math.round(nearestCopy(sunsetY(f.t), f.playerY) - f.scrollY);
+    const lineY = Math.round((nearestCopy(sunsetY(f.t), f.playerY) - f.scrollY) * f.zoom);
 
     // the scorched day side, ahead of the sunset line
     if (lineY > 0) {
@@ -83,7 +90,7 @@ export class Lighting {
   private drawGlow(f: LightingFrame): void {
     const g = this.glow;
     g.clear();
-    const lineY = Math.round(nearestCopy(sunsetY(f.t), f.playerY) - f.scrollY);
+    const lineY = Math.round((nearestCopy(sunsetY(f.t), f.playerY) - f.scrollY) * f.zoom);
 
     // pink light bleeding onto the sand behind the band
     for (let y = 30; y < 80; y += 2) {
@@ -107,13 +114,13 @@ export class Lighting {
 
     // headlights
     if (this.darkAlpha > 0.05) {
-      const ax = RIG_SCREEN_X + Math.cos(f.heading) * 10;
-      const ay = RIG_SCREEN_Y + Math.sin(f.heading) * 10;
+      const ax = RIG_SCREEN_X + Math.cos(f.heading) * 10 * f.zoom;
+      const ay = RIG_SCREEN_Y + Math.sin(f.heading) * 10 * f.zoom;
       for (const [half, alpha] of [
         [0.5, 0.05],
         [0.28, 0.06],
       ] as const) {
-        const len = 140;
+        const len = 140 * f.zoom;
         g.fillStyle(hex('#ffe3f4'), alpha);
         g.fillTriangle(
           ax,

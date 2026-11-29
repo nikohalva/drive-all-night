@@ -13,6 +13,20 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.17.0-alpha (2026-11-29)
+
+- The view zooms out as you speed up, so you can see more and steer around trouble
+
+### 0.16.0-alpha (2026-11-29)
+
+- Radar: a new upgradable part. Every rig has a basic one, comms and navigation crew get more range from it, and escorts can be fitted with one.
+- Older saves are upgraded automatically
+
+### 0.15.0-alpha (2026-11-29)
+
+- Crew gain experience by working and winning fights, and level up. Higher skill costs more and takes longer to reach.
+- V opens stat sheets for the caravan and each vehicle, showing what makes each number
+
 ### 0.14.0-alpha (2026-11-28)
 
 - City shuttle: pay to have your whole caravan carried to another city, with no raiders

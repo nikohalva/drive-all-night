@@ -51,7 +51,7 @@ test('each city stocks its own parts at its own prices', () => {
   expect(ids('ark')).not.toContain('armor-3');
   expect(ids('spire')).toContain('armor-3');
   expect(ids('spire')).not.toContain('collector-3');
-  expect(ids('citadel')).toHaveLength(12);
+  expect(ids('citadel')).toHaveLength(14);
 
   const spireArmor = shopRows(rich, CITY_BY_ID.spire).find((r) => r.id === 'armor-2');
   expect(spireArmor?.price).toBe(Math.round(900 * 1.05));

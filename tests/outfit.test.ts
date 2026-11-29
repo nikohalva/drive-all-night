@@ -76,7 +76,7 @@ test('parts can be fitted from the garage', () => {
 
 test('an escort lists its slots and the spares that could go in them', () => {
   const rows = escortFitRows(game('gunship', 'weapon-2', 'tank-2'), 'citadel', 1);
-  expect(rows.map((r) => `${r.type}:${r.slot}`)).toEqual(['slot:engine', 'slot:armor', 'slot:weapon', 'option:weapon']);
+  expect(rows.map((r) => `${r.type}:${r.slot}`)).toEqual(['slot:engine', 'slot:armor', 'slot:weapon', 'option:weapon', 'slot:radar']);
   expect(rows[2]).toMatchObject({ label: 'WEAPON: EMPTY' });
   expect(rows[3]).toMatchObject({ label: 'FIT TWIN AUTOCANNON', delta: 'DMG +14', target: 1 });
 });

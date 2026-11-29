@@ -3,6 +3,7 @@ import { CREW } from '../config/crew';
 import type { HullId, SlotType } from '../config/catalog';
 import type { VehicleState } from './vehicle';
 import { escortStats, vehicleResale } from './escort-stats';
+import { EYE_SIGHT, radarReach } from './radar';
 import {
   CARAVAN_CAP,
   ESCORT_FUEL_PER_SECOND,
@@ -37,7 +38,7 @@ export interface Escort {
 }
 
 /** How far the lead alone can see mines and pirates coming, in px. */
-export const BASE_SIGHT = 700;
+export const BASE_SIGHT = 700; // eyes plus the starting rig's radar
 
 export const isWrecked = (e: Escort): boolean => e.hp <= 0;
 
@@ -69,7 +70,9 @@ export function caravanStats(s: GameState): CaravanStats {
   let tankCap = lead.tankCap;
   let topSpeed = leadTopSpeed(s);
   const comms = caravanBonus(s, 'comms');
-  let sight = BASE_SIGHT + CREW.COMMS_SIGHT * comms;
+  // the best radar in the caravan does the looking
+  let radar = radarReach(s, 'lead');
+  let scoutSight = 0;
   let fleeBonus = CREW.COMMS_FLEE * comms;
   let idle = 0;
   let wrecked = 0;
@@ -88,8 +91,9 @@ export function caravanStats(s: GameState): CaravanStats {
       continue;
     }
     if (def.collectRadius > 0) collectors.push({ id: e.id, radius: def.collectRadius });
+    radar = Math.max(radar, radarReach(s, e.id));
     if (def.kind === 'scout') {
-      sight += def.sight;
+      scoutSight += def.sight;
       fleeBonus += 0.1;
     }
   }
@@ -98,7 +102,7 @@ export function caravanStats(s: GameState): CaravanStats {
     tankCap,
     topSpeed,
     collectors,
-    sight,
+    sight: Math.round(EYE_SIGHT + radar + scoutSight),
     fleeBonus,
     escorts: s.caravan.length,
     wrecked,

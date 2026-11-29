@@ -32,6 +32,8 @@ export function escortBonus(p: Part): number {
       return Math.round((st.cargoCap ?? 0) / 2);
     case 'tank':
       return Math.round((st.tankCap ?? 0) / 2);
+    case 'radar':
+      return st.sight ?? 0;
   }
 }
 
@@ -75,7 +77,7 @@ export function escortStats(e: Escort): EscortStats {
     } else if (p.slot === 'weapon') out.extraGuns.push({ name: p.name, damage: bonus, accuracy: p.stats.accuracy ?? 0 });
     else if (p.slot === 'collector') out.collectRadius += bonus;
     else if (p.slot === 'cargo') out.cargoCap += bonus;
-    else out.tankCap += bonus;
+    else if (p.slot === 'tank') out.tankCap += bonus;
   }
   return out;
 }

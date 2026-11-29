@@ -12,7 +12,7 @@ test('a new game shops for two bigger hulls, twelve upgrade parts and repair kit
   expect(rows.map((r) => r.kind)).toEqual([
     'hull',
     'hull',
-    ...Array(12).fill('part'),
+    ...Array(14).fill('part'),
     'kit',
   ]);
   expect(rows.slice(0, 2).map((r) => r.id)).toEqual(['hauler', 'juggernaut']);
@@ -22,7 +22,7 @@ test('a new game shops for two bigger hulls, twelve upgrade parts and repair kit
 test('every item belongs to a section, and each section is one unbroken block', () => {
   const sections = shopRows(newGame(1)).map(shopSection);
   expect(sections.filter((name, i) => name !== sections[i - 1])).toEqual([
-    'RIGS', 'ENGINES', 'TANKS', 'COLLECTORS', 'CARGO HOLDS', 'ARMOR', 'WEAPONS', 'SUPPLIES',
+    'RIGS', 'ENGINES', 'TANKS', 'COLLECTORS', 'CARGO HOLDS', 'ARMOR', 'WEAPONS', 'RADAR', 'SUPPLIES',
   ]);
 });
 
@@ -67,7 +67,7 @@ test('the repair kit row shows how many you carry', () => {
 
 test('garage rows list every slot the hull has', () => {
   const rows = garageRows(newGame(1));
-  expect(rows).toHaveLength(6);
+  expect(rows).toHaveLength(7);
   expect(rows[0]).toEqual({ slot: 'engine', index: 0, partId: 'engine-1', label: 'ENGINE 1: SAND RUNNER' });
 
   const hauler = ok(buyHull({ ...newGame(1), credits: 5000 }, 'hauler'));

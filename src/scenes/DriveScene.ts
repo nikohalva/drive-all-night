@@ -1,3 +1,4 @@
+import { VIEW } from '../config/view';
 import { sound } from '../audio/engine';
 import Phaser from 'phaser';
 import { CITY_DOCK_Y, CITY_H, CITY_W, ESCORT_H, rigLayout, rigSignature } from '../art/painters';
@@ -15,7 +16,7 @@ import {
 } from '../game/session';
 import { caravanStats, isWrecked } from '../sim/caravan';
 import { advance } from '../sim/clock';
-import { crewTime, isCrewed } from '../sim/crew';
+import { crewTime, isCrewed, levelUps } from '../sim/crew';
 import { Convoy, convoyDistances } from '../sim/convoy';
 import { clearOffset, collectorLanes, easeOffset, offsetSpot } from '../sim/lanes';
 import { forwardSpeed, stepDriving, type DriveEnv, type Kinematics } from '../sim/driving';
@@ -63,6 +64,7 @@ import type { Rng } from '../sim/rng';
 import { discoverWrecks, searchWreck, wreckInReach } from '../sim/desert';
 import { DesertLayer } from './drive/desert-layer';
 import { discoverVacant, vacantSites } from '../sim/shelter';
+import { easeZoom, viewRect, zoomFor } from '../sim/camera';
 import { Turbo } from '../sim/turbo';
 import { GroundLayer } from './drive/ground';
 import { Lighting, RIG_SCREEN_X, RIG_SCREEN_Y } from './drive/lighting';
@@ -70,7 +72,7 @@ import { ParticleLayer } from './drive/particles-layer';
 import { PiratesMap } from './drive/pirates-map';
 import { RescueFlow } from './drive/rescue-flow';
 
-type KeyMap = Record<'W' | 'A' | 'S' | 'D' | 'F' | 'E' | 'H' | 'M' | 'C' | 'X', Phaser.Input.Keyboard.Key>;
+type KeyMap = Record<'W' | 'A' | 'S' | 'D' | 'F' | 'E' | 'H' | 'M' | 'C' | 'X' | 'V', Phaser.Input.Keyboard.Key>;
 type CitySpot = { id: CityId; x: number; y: number };
 
 /** Pixels of ground travelled per tread animation frame. */
@@ -86,6 +88,7 @@ export class DriveScene extends Phaser.Scene {
   private rescue!: RescueFlow;
   private grace = new Grace();
   private turbo = new Turbo();
+  private zoom = 1;
   private vacantSprites = new Map<string, Phaser.GameObjects.Image>();
   /** The vacant mine whose entrance the rig is at, if any. */
   private dockVacant: string | null = null;
@@ -165,6 +168,8 @@ export class DriveScene extends Phaser.Scene {
       this.vacantSprites.set(v.id, this.add.image(v.x, v.y, ensureMineTexture(this, false)).setDepth(3).setTint(0x8088a8));
     }
     this.turbo = new Turbo();
+    this.zoom = 1;
+    this.cameras.main.setZoom(1);
     this.raidRng = makeRng(randomSeed());
     this.raidTimer = 0;
     this.currentRaid = null;
@@ -201,7 +206,7 @@ export class DriveScene extends Phaser.Scene {
     const kb = this.input.keyboard;
     if (!kb) throw new Error('keyboard input is required');
     this.cursors = kb.createCursorKeys();
-    this.keys = kb.addKeys('W,A,S,D,F,E,H,M,C,X') as KeyMap;
+    this.keys = kb.addKeys('W,A,S,D,F,E,H,M,C,X,V') as KeyMap;
 
     hooks.onDestroyed = (reason) => this.handleDestroyed(reason);
     if (!this.scene.isActive('hud')) this.scene.launch('hud');
@@ -301,7 +306,15 @@ export class DriveScene extends Phaser.Scene {
     const heat = heatDps(nk.y, tNew);
     if (heat > 0 && dt > 0) vehicle = { ...vehicle, hp: Math.max(0, vehicle.hp - heat * dt) };
 
-    setState(crewTime({ ...prev, t: tNew, player: { x: nk.x, y: nk.y, heading: nk.heading }, vehicle }, dt));
+    const moved = { ...prev, t: tNew, player: { x: nk.x, y: nk.y, heading: nk.heading }, vehicle };
+    const worked = crewTime(moved, dt);
+    setState(worked);
+    const risen = levelUps(moved, worked);
+    if (risen.length > 0) {
+      ui.toast = risen.slice(0, 2).join('. ');
+      ui.toastUntil = time + 5000;
+      sound.play('win');
+    }
 
     // scouts widen how far the caravan sees; a mine is found once it comes into sight
     const found = discoverMines(getState(), nk.x, nk.y, caravan.sight);
@@ -368,6 +381,12 @@ export class DriveScene extends Phaser.Scene {
     if (mapPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) this.openMap();
     const crewPressed = Phaser.Input.Keyboard.JustDown(this.keys.C);
     if (crewPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) this.openCrew();
+    const statsPressed = Phaser.Input.Keyboard.JustDown(this.keys.V);
+    if (statsPressed && !this.frozen && !this.destroyedPending && this.time.now >= this.mapReopenAt) {
+      this.frozen = true;
+      this.k = { ...this.k, vx: 0, vy: 0 };
+      this.scene.launch('stats', { from: 'drive' });
+    }
     const helpPressed = Phaser.Input.Keyboard.JustDown(this.keys.H);
     if (helpPressed && ui.broken && !this.frozen && !this.destroyedPending && !this.rescue.active) this.rescue.begin();
 
@@ -457,17 +476,31 @@ export class DriveScene extends Phaser.Scene {
     this.drawEscorts(phase);
     this.drawMines(t);
 
-    const scrollX = Math.round(k.x - RIG_SCREEN_X);
-    const scrollY = Math.round(k.y - RIG_SCREEN_Y);
-    this.cameras.main.setScroll(scrollX, scrollY);
+    // pull back as the rig speeds up; turbo does not zoom beyond full speed
+    const top = caravanStats(getState()).topSpeed;
+    this.zoom = easeZoom(this.zoom, zoomFor(Math.abs(forwardSpeed(k)), top), dt);
+    const zoom = this.zoom;
+    const view = viewRect(k, { x: RIG_SCREEN_X, y: RIG_SCREEN_Y }, zoom);
+    const camera = this.cameras.main;
+    camera.setZoom(zoom);
+    // the camera zooms about its middle, so scroll to keep the rig where it was
+    camera.setScroll(
+      Math.round(view.x + view.w / 2 - VIEW.W / 2),
+      Math.round(view.y + view.h / 2 - VIEW.H / 2),
+    );
+    const scrollX = Math.floor(view.x);
+    const scrollY = Math.floor(view.y);
+    const w = Math.ceil(view.w) + 1;
+    const h = Math.ceil(view.h) + 1;
 
-    this.ground.update(scrollX, scrollY);
-    this.sparks.update(scrollX, scrollY, t, time);
-    this.desert.update(scrollX, scrollY, time, getState().wrecks.searched);
+    this.ground.update(scrollX, scrollY, w, h);
+    this.sparks.update(scrollX, scrollY, w, h, t, time);
+    this.desert.update(scrollX, scrollY, w, h, time, getState().wrecks.searched);
     this.lighting.update({
       t,
       playerY: k.y,
-      scrollY,
+      scrollY: view.y,
+      zoom,
       heading: k.heading,
       zone,
       scorchDepth: scorchDepth(k.y, t),

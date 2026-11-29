@@ -5,6 +5,8 @@
 import { cityPrice, CITIES, type CityDef } from '../config/cities';
 import {
   CREW,
+  CREW_XP,
+  SKILL_NAME,
   CREW_ROLES,
   FIRST_NAMES,
   LAST_NAMES,
@@ -45,6 +47,8 @@ export interface CrewMember {
   owed: number;
   /** Paydays skipped in a row; above 0 they work without a bonus. */
   missed: number;
+  /** Work done toward the next skill level; absent until they have done some. */
+  xp?: number;
 }
 
 export interface Recruit {
@@ -166,13 +170,38 @@ export function settlePayday(s: GameState): { state: GameState; report: string[]
   return changed ? { state: { ...s, crew }, report } : { state: s, report };
 }
 
+/** Only someone aboard a vehicle, fit and paid, is learning anything. */
+const learns = (m: CrewMember): boolean => m.post !== null && isFit(m) && m.missed === 0 && m.skill < 3;
+
+function practise(m: CrewMember, amount: number): CrewMember {
+  if (amount <= 0 || !learns(m)) return m;
+  const xp = (m.xp ?? 0) + amount;
+  if (xp < CREW_XP.NEEDED[m.skill as 0 | 1 | 2]) return { ...m, xp };
+  return { ...m, skill: (m.skill + 1) as Skill, xp: 0 };
+}
+
+/** How far along to the next level, 0 to 1. */
+export const xpShare = (m: CrewMember): number =>
+  m.skill >= 3 ? 1 : (m.xp ?? 0) / CREW_XP.NEEDED[m.skill as 0 | 1 | 2];
+
+export const grantXp = (s: GameState, amount: number): GameState =>
+  amount <= 0 ? s : { ...s, crew: s.crew.map((m) => practise(m, amount)) };
+
+/** A line for everyone who moved up a level between two moments. */
+export function levelUps(before: GameState, after: GameState): string[] {
+  return after.crew.flatMap((m) => {
+    const was = before.crew.find((x) => x.id === m.id);
+    return was && m.skill > was.skill ? [`${m.name} IS NOW ${SKILL_NAME[m.skill]}. WAGE ${WAGE[m.skill]}`] : [];
+  });
+}
+
 /** Time passing on the road: wounds close and mechanics patch their own vehicle. */
 export function crewTime(s: GameState, dt: number): GameState {
   if (dt <= 0) return s;
   const medic = caravanBonus(s, 'medic');
   const rate = CREW.HEAL_PER_SECOND + CREW.MEDIC_HEAL_PER_SECOND * medic;
   const crew = s.crew.map((m) => ({
-    ...m,
+    ...practise(m, dt),
     health: Math.min(100, m.health + rate * (m.trait === 'hardy' ? 2 : 1) * dt),
     owed: m.owed + (wageOf(m) * dt) / PAY_PERIOD,
   }));

@@ -6,7 +6,7 @@ import { PAY_PERIOD, ROLE_EFFECT, ROLE_NAME, SKILL_NAME, TRAITS } from '../confi
 import { escortStats } from '../sim/escort-stats';
 import { VIEW } from '../config/view';
 import { getState, setState } from '../game/session';
-import { assignCrew, crewAt, dismissCrew, isFit, reassignCrew, seatCandidate, seatsAt, wageOf, wagesDue, type CrewMember, type Post } from '../sim/crew';
+import { assignCrew, crewAt, dismissCrew, isFit, reassignCrew, seatCandidate, seatsAt, wageOf, wagesDue, xpShare, type CrewMember, type Post } from '../sim/crew';
 import type { GameState } from '../sim/game-state';
 
 const W = VIEW.W;
@@ -250,6 +250,7 @@ export class CrewScene extends Phaser.Scene {
       line(`${SKILL_NAME[member.skill]} ${ROLE_NAME[member.role]}`, PAL.cyanPale);
       line(healthWord(member), isFit(member) ? PAL.white : PAL.red);
       line(`WAGE ${wageOf(member)} PER ${PAY_PERIOD / 60} MIN`, '#b8a8d8');
+      line(member.skill >= 3 ? 'NOTHING LEFT TO LEARN' : `EXPERIENCE ${Math.floor(xpShare(member) * 100)}% TO ${SKILL_NAME[member.skill + 1]}`, PAL.cyanPale);
       if (member.missed > 0) line('UNPAID: NO BONUS', PAL.red);
       else if (member.owed >= 1) line(`OWED ${Math.floor(member.owed)} CR`, PAL.amber);
       line(TRAITS[member.trait].name, PAL.amber);

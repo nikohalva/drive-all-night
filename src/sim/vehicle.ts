@@ -52,6 +52,7 @@ export function starterVehicle(): VehicleState {
       cargo: ['cargo-1'],
       armor: ['armor-1'],
       weapon: ['weapon-1'],
+      radar: ['radar-1'],
     },
     owned: [],
     hp: 0,
@@ -93,7 +94,8 @@ export function vehicleStats(v: VehicleState): VehicleStats {
       damage: p.stats.damage ?? 0,
       accuracy: p.stats.accuracy ?? 0,
     })),
-    strength: 2 * hull.tier + all.reduce((n, p) => n + p.tier, 0),
+    // seeing farther does not make you a bigger target
+    strength: 2 * hull.tier + all.reduce((n, p) => n + (p.slot === 'radar' ? 0 : p.tier), 0),
   };
 }
 

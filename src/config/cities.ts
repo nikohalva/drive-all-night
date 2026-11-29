@@ -29,7 +29,7 @@ export interface CityDef {
 
 const ALL_PARTS = [
   'engine-2', 'engine-3', 'tank-2', 'tank-3', 'collector-2', 'collector-3',
-  'cargo-2', 'cargo-3', 'armor-2', 'armor-3', 'weapon-2', 'weapon-3',
+  'cargo-2', 'cargo-3', 'armor-2', 'armor-3', 'weapon-2', 'weapon-3', 'radar-2', 'radar-3',
 ] as const;
 
 export const CITIES: readonly CityDef[] = [
@@ -42,7 +42,7 @@ export const CITIES: readonly CityDef[] = [
     fuelPrice: 6,
     repairPrice: 3,
     priceFactor: 0.95,
-    stock: ['engine-2', 'engine-3', 'collector-2', 'collector-3', 'cargo-2', 'cargo-3', 'tank-2'],
+    stock: ['engine-2', 'engine-3', 'collector-2', 'collector-3', 'cargo-2', 'cargo-3', 'tank-2', 'radar-2', 'radar-3'],
     escortStock: ['collector', 'scout', 'tanker'],
     tint: 0xa8f0ff,
     color: '#7ffcff',
