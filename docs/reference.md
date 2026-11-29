@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.17.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.18.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -97,6 +97,16 @@ How far the caravan sees mines, wrecks and the like:
 - plus each working Night Fox's sight.
 
 The starting rig sees 700. Radars do not stack, and they do not make raiders stronger.
+
+## Weight and engines
+
+| Rig | Speed lost to weight | Speed on engine 1 / 2 / 3 |
+|---|---|---|
+| Scout | none | 80 / 105 / 130 |
+| Hauler | 15% | 68 / 89 / 111 |
+| Juggernaut | 30% | 56 / 74 / 91 |
+
+Acceleration drops by the same share. Engines are bought in the shop and fitted on the **FIT** tab, to your rig and to caravan vehicles (an escort gains +13 or +25 from engine 2 or 3). The caravan moves at its slowest vehicle's speed.
 
 ## Parts
 

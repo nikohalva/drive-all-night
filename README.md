@@ -13,6 +13,10 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.18.0-alpha (2026-11-29)
+
+- Bigger rigs are slower: with the same engine a Hauler is 15% slower than a Scout, a Juggernaut 30%
+
 ### 0.17.1-alpha (2026-11-29)
 
 - Fix: headings and labels are crisp; the glow around letters is now a small shadow

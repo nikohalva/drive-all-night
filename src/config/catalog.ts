@@ -10,6 +10,8 @@ export interface Hull {
   price: number;
   baseHp: number;
   slots: Record<SlotType, number>;
+  /** Share of an engine's speed and acceleration this much weight can use. */
+  speedFactor: number;
 }
 
 export interface PartStats {
@@ -42,6 +44,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 1,
     price: 0,
     baseHp: 60,
+    speedFactor: 1,
     slots: { engine: 1, tank: 1, collector: 1, cargo: 1, armor: 1, weapon: 1, radar: 1 },
   },
   hauler: {
@@ -50,6 +53,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 2,
     price: 4000,
     baseHp: 140,
+    speedFactor: 0.85,
     slots: { engine: 1, tank: 1, collector: 2, cargo: 1, armor: 1, weapon: 2, radar: 1 },
   },
   juggernaut: {
@@ -58,6 +62,7 @@ export const HULLS: Record<HullId, Hull> = {
     tier: 3,
     price: 15000,
     baseHp: 300,
+    speedFactor: 0.7,
     slots: { engine: 1, tank: 1, collector: 3, cargo: 2, armor: 2, weapon: 3, radar: 1 },
   },
 };

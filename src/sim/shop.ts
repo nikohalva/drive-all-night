@@ -113,7 +113,7 @@ export function shopRows(s: GameState, city: CityDef = CITY_BY_ID[START_CITY]): 
       name: hull.name.toUpperCase(),
       price: cityPrice(hull.price, city),
       affordable: s.credits >= cityPrice(hull.price, city),
-      summary: `HP ${hull.baseHp} ${slots} SLOTS`,
+      summary: `HP ${hull.baseHp} ${slots} SLOTS SPEED -${Math.round((1 - hull.speedFactor) * 100)}%`,
       delta: `HP ${signed(hull.baseHp - current.baseHp)}`,
     });
   }
