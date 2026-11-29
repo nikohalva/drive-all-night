@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { paintScenery, paintWreck, SCENERY_SIZE } from '../../art/desert';
 import { PAL } from '../../art/palette';
-import { VIEW } from '../../config/view';
 import { allWrecks, sceneryIn } from '../../sim/desert';
 import { nearestCopy } from '../../sim/world';
 
@@ -24,9 +23,9 @@ export class DesertLayer {
     this.beacons = scene.add.graphics().setDepth(53).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  update(scrollX: number, scrollY: number, time: number, searched: readonly string[]): void {
+  update(scrollX: number, scrollY: number, viewW: number, viewH: number, time: number, searched: readonly string[]): void {
     const pad = SCENERY_SIZE;
-    const pieces = sceneryIn(this.seed, scrollX - pad, scrollY - pad, VIEW.W + 2 * pad, VIEW.H + 2 * pad);
+    const pieces = sceneryIn(this.seed, scrollX - pad, scrollY - pad, viewW + 2 * pad, viewH + 2 * pad);
     pieces.forEach((p, i) => {
       const key = ensure(this.scene, `scenery-${p.kind}`, () => paintScenery(p.kind));
       this.scenery[i] ??= this.scene.add.image(0, 0, key).setDepth(1);
@@ -35,12 +34,12 @@ export class DesertLayer {
     for (let i = pieces.length; i < this.scenery.length; i++) this.scenery[i].setVisible(false);
 
     this.beacons.clear();
-    const midY = scrollY + VIEW.H / 2;
+    const midY = scrollY + viewH / 2;
     const key = ensure(this.scene, 'wreck', paintWreck);
     let used = 0;
     for (const w of allWrecks(this.seed)) {
       const y = nearestCopy(w.y, midY);
-      if (w.x < scrollX - pad || w.x > scrollX + VIEW.W + pad || y < scrollY - pad || y > scrollY + VIEW.H + pad) continue;
+      if (w.x < scrollX - pad || w.x > scrollX + viewW + pad || y < scrollY - pad || y > scrollY + viewH + pad) continue;
       this.wrecks[used] ??= this.scene.add.image(0, 0, key).setDepth(2);
       const done = searched.includes(w.id);
       const img = this.wrecks[used++].setPosition(w.x, y).setVisible(true);

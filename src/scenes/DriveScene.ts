@@ -1,3 +1,4 @@
+import { VIEW } from '../config/view';
 import { sound } from '../audio/engine';
 import Phaser from 'phaser';
 import { CITY_DOCK_Y, CITY_H, CITY_W, ESCORT_H, rigLayout, rigSignature } from '../art/painters';
@@ -63,6 +64,7 @@ import type { Rng } from '../sim/rng';
 import { discoverWrecks, searchWreck, wreckInReach } from '../sim/desert';
 import { DesertLayer } from './drive/desert-layer';
 import { discoverVacant, vacantSites } from '../sim/shelter';
+import { easeZoom, viewRect, zoomFor } from '../sim/camera';
 import { Turbo } from '../sim/turbo';
 import { GroundLayer } from './drive/ground';
 import { Lighting, RIG_SCREEN_X, RIG_SCREEN_Y } from './drive/lighting';
@@ -86,6 +88,7 @@ export class DriveScene extends Phaser.Scene {
   private rescue!: RescueFlow;
   private grace = new Grace();
   private turbo = new Turbo();
+  private zoom = 1;
   private vacantSprites = new Map<string, Phaser.GameObjects.Image>();
   /** The vacant mine whose entrance the rig is at, if any. */
   private dockVacant: string | null = null;
@@ -165,6 +168,8 @@ export class DriveScene extends Phaser.Scene {
       this.vacantSprites.set(v.id, this.add.image(v.x, v.y, ensureMineTexture(this, false)).setDepth(3).setTint(0x8088a8));
     }
     this.turbo = new Turbo();
+    this.zoom = 1;
+    this.cameras.main.setZoom(1);
     this.raidRng = makeRng(randomSeed());
     this.raidTimer = 0;
     this.currentRaid = null;
@@ -471,17 +476,31 @@ export class DriveScene extends Phaser.Scene {
     this.drawEscorts(phase);
     this.drawMines(t);
 
-    const scrollX = Math.round(k.x - RIG_SCREEN_X);
-    const scrollY = Math.round(k.y - RIG_SCREEN_Y);
-    this.cameras.main.setScroll(scrollX, scrollY);
+    // pull back as the rig speeds up; turbo does not zoom beyond full speed
+    const top = caravanStats(getState()).topSpeed;
+    this.zoom = easeZoom(this.zoom, zoomFor(Math.abs(forwardSpeed(k)), top), dt);
+    const zoom = this.zoom;
+    const view = viewRect(k, { x: RIG_SCREEN_X, y: RIG_SCREEN_Y }, zoom);
+    const camera = this.cameras.main;
+    camera.setZoom(zoom);
+    // the camera zooms about its middle, so scroll to keep the rig where it was
+    camera.setScroll(
+      Math.round(view.x + view.w / 2 - VIEW.W / 2),
+      Math.round(view.y + view.h / 2 - VIEW.H / 2),
+    );
+    const scrollX = Math.floor(view.x);
+    const scrollY = Math.floor(view.y);
+    const w = Math.ceil(view.w) + 1;
+    const h = Math.ceil(view.h) + 1;
 
-    this.ground.update(scrollX, scrollY);
-    this.sparks.update(scrollX, scrollY, t, time);
-    this.desert.update(scrollX, scrollY, time, getState().wrecks.searched);
+    this.ground.update(scrollX, scrollY, w, h);
+    this.sparks.update(scrollX, scrollY, w, h, t, time);
+    this.desert.update(scrollX, scrollY, w, h, time, getState().wrecks.searched);
     this.lighting.update({
       t,
       playerY: k.y,
-      scrollY,
+      scrollY: view.y,
+      zoom,
       heading: k.heading,
       zone,
       scorchDepth: scorchDepth(k.y, t),

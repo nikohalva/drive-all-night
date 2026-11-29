@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.16.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.17.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -325,6 +325,8 @@ Twelve mines, open only at night. A baron's temper sets the starting standing an
 - No wages build up while sheltering. You can save in a vacant mine.
 
 ## Escaping
+
+- **Speed zoom:** the view pulls back as you speed up, showing about 40% more in each direction at top speed, and closes in again when you slow.
 
 - Raiders always appear behind you or off to the rear, never ahead.
 - Close to a city its guns keep raiders away: none appear, and chasers break off.
