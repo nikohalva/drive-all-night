@@ -1,4 +1,5 @@
-import { REPAIR_KIT } from '../config/catalog';
+import { REPAIR_KIT, SMOKE } from '../config/catalog';
+import type { Shot } from './shots';
 import type { EscortKind, Row } from '../config/escorts';
 import { escortStats } from './escort-stats';
 import { caravanStats, isWrecked } from './caravan';
@@ -33,9 +34,11 @@ export interface Unit {
   level?: number;
   /** An allied clan rider: fights for you on auto orders. */
   ally?: boolean;
+  /** Rounds left hidden in smoke. */
+  smoke?: number;
 }
 
-export type OrderType = 'fire' | 'guard' | 'repair' | 'spot' | 'brace' | 'move' | 'kit' | 'flee';
+export type OrderType = 'fire' | 'guard' | 'repair' | 'spot' | 'brace' | 'move' | 'kit' | 'smoke' | 'flee';
 
 export type Order =
   | { type: 'fire'; target: string }
@@ -46,12 +49,18 @@ export type Order =
   | { type: 'move' }
   /** On itself unless a target is named. */
   | { type: 'kit'; target?: string }
+  /** Thrown over itself unless a target is named. */
+  | { type: 'smoke'; target?: string }
   | { type: 'flee' };
 
 export interface BattleState {
   round: number;
   units: Unit[];
   repairKits: number;
+  /** Smoke canisters left. */
+  smoke: number;
+  /** Everything fired in the last round, in order. */
+  shots: Shot[];
   /** Added to the flee chance (scouts). */
   fleeBonus: number;
   log: string[];
@@ -148,6 +157,8 @@ export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = 
     round: 1,
     units,
     repairKits: s.vehicle.repairKits,
+    smoke: s.vehicle.smoke ?? 0,
+    shots: [],
     fleeBonus: caravanStats(s).fleeBonus,
     log: [
       'Contact! Give your orders.',
@@ -169,12 +180,13 @@ export function targetsFor(b: BattleState, attacker: Unit, spotted: boolean): Un
 /** The orders a unit can be given, in menu order. */
 export function ordersFor(b: BattleState, u: Unit): OrderType[] {
   const out: OrderType[] = [];
-  if (u.guns.length > 0) out.push('fire');
+  if (u.guns.length > 0 && !u.smoke) out.push('fire');
   if (u.role === 'guardian') out.push('guard');
   if (u.role === 'medic') out.push('repair');
   if (u.role === 'scout') out.push('spot');
   out.push('brace', 'move');
   if (b.repairKits > 0 && !u.ally) out.push('kit');
+  if (b.smoke > 0 && !u.ally) out.push('smoke');
   if (u.role === 'lead') out.push('flee');
   return out;
 }
@@ -195,7 +207,7 @@ export function autoOrders(b: BattleState): Record<string, Order> {
   const shooters = mine.filter((u) => u.guns.length > 0).length;
   for (const u of mine) {
     const target = targetsFor(b, u, false).sort((a, c) => a.hp - c.hp)[0];
-    const fire: Order | undefined = u.guns.length > 0 && target ? { type: 'fire', target: target.uid } : undefined;
+    const fire: Order | undefined = u.guns.length > 0 && !u.smoke && target ? { type: 'fire', target: target.uid } : undefined;
     if (u.role === 'guardian' && badlyHurt && badlyHurt.uid !== u.uid) {
       orders[u.uid] = { type: 'guard', target: badlyHurt.uid };
     } else if (u.role === 'medic') {
@@ -213,7 +225,7 @@ export function autoOrders(b: BattleState): Record<string, Order> {
 export function resolveRound(b: BattleState, orders: Record<string, Order>, rng: Rng): BattleState {
   if (b.outcome !== 'ongoing') return b;
   const units = b.units.map((u) => ({ ...u }));
-  const state: BattleState = { ...b, units, log: [...b.log] };
+  const state: BattleState = { ...b, units, log: [...b.log], shots: [] };
   const log = (line: string): void => {
     state.log.push(line);
   };
@@ -235,6 +247,20 @@ export function resolveRound(b: BattleState, orders: Record<string, Order>, rng:
 
   const spotted = mine.some((u) => u.role === 'scout' && orders[u.uid]?.type === 'spot');
   if (spotted) log('Scouts mark the targets.');
+  // smoke goes up before anyone shoots
+  for (const u of mine) {
+    const o = orders[u.uid];
+    if (o?.type !== 'smoke' || u.ally) continue;
+    const covered = byUid(o.target ?? u.uid);
+    if (!covered || covered.side !== 'player' || !isAlive(covered)) continue;
+    if (state.smoke <= 0) {
+      log('No smoke left.');
+      continue;
+    }
+    state.smoke -= 1;
+    covered.smoke = SMOKE.turns;
+    log(`Smoke covers ${covered.role === 'lead' ? 'your rig' : covered.name}.`);
+  }
   const guards = new Map<string, string>(); // protected uid -> guardian uid
   const bracing = new Set<string>();
   for (const u of mine) {
@@ -248,13 +274,19 @@ export function resolveRound(b: BattleState, orders: Record<string, Order>, rng:
     const o: Order = orders[u.uid] ?? { type: 'brace' };
     switch (o.type) {
       case 'fire': {
+        if (u.smoke) {
+          log(`${u.name} cannot see to shoot.`);
+          break;
+        }
         const valid = targetsFor(state, u, spotted);
         let target = valid.find((t) => t.uid === o.target);
         if (!target) target = [...valid].sort((a, c) => a.hp - c.hp)[0];
         if (!target) break;
         for (const gun of u.guns) {
           if (!isAlive(target)) break;
-          if (rng() < Math.min(0.95, gun.accuracy + (spotted ? SPOT_BONUS : 0))) {
+          const landed = rng() < Math.min(0.95, gun.accuracy + (spotted ? SPOT_BONUS : 0));
+          state.shots.push({ from: u.uid, to: target.uid, gun: gun.name, role: u.role, hit: landed, hostile: false });
+          if (landed) {
             const dmg = Math.max(1, gun.damage - target.armor);
             target.hp = Math.max(0, target.hp - dmg);
             log(`${gun.name} hits ${target.name} for ${dmg}.`);
@@ -306,10 +338,13 @@ export function resolveRound(b: BattleState, orders: Record<string, Order>, rng:
 
   // enemies pick on the weakest target they can reach
   for (const e of units.filter((x) => x.side === 'enemy' && isAlive(x))) {
-    const target = targetsFor(state, e, false).sort((a, c) => a.hp - c.hp)[0];
+    // they go for what they can see first
+    const target = targetsFor(state, e, false).sort((a, c) => Number(!!a.smoke) - Number(!!c.smoke) || a.hp - c.hp)[0];
     if (!target) break;
     for (const gun of e.guns) {
-      if (rng() >= gun.accuracy) {
+      const landed = rng() < gun.accuracy * (target.smoke ? SMOKE.hitFactor : 1);
+      state.shots.push({ from: e.uid, to: target.uid, gun: gun.name, role: e.role, hit: landed, hostile: true });
+      if (!landed) {
         log(`${e.name} misses.`);
         continue;
       }
@@ -336,6 +371,12 @@ export function resolveRound(b: BattleState, orders: Record<string, Order>, rng:
     }
   }
 
+  // a round of smoke has passed
+  for (const u of units) {
+    if (u.smoke === undefined) continue;
+    if (u.smoke <= 1) delete u.smoke;
+    else u.smoke -= 1;
+  }
   return { ...state, round: state.round + 1, log: state.log.slice(-MAX_LOG) };
 }
 
@@ -369,6 +410,8 @@ export function applyBattleResult(
     ...s.vehicle,
     hp: leadUnit ? leadUnit.hp : s.vehicle.hp,
     repairKits: b.repairKits,
+    // only noted once you have ever carried smoke
+    ...(b.smoke > 0 || s.vehicle.smoke !== undefined ? { smoke: b.smoke } : {}),
     cargo: Math.max(0, s.vehicle.cargo - (b.stolenCargo ?? 0)),
   };
   const next: GameState = { ...s, caravan, vehicle };

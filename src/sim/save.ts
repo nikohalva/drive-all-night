@@ -83,6 +83,7 @@ function looksLikeGameState(x: unknown): x is GameState {
   const v = x.vehicle;
   if (!isObj(v) || typeof v.hullId !== 'string' || !(v.hullId in HULLS)) return false;
   if (!isNum(v.hp) || !isNum(v.fuel) || !isNum(v.cargo) || !isNum(v.repairKits)) return false;
+  if (v.smoke !== undefined && !isNum(v.smoke)) return false;
   if (!Array.isArray(v.owned) || !v.owned.every((id) => typeof id === 'string')) return false;
   if (!isObj(v.fitted)) return false;
   for (const slot of SLOT_TYPES) {

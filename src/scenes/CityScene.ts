@@ -19,6 +19,7 @@ import {
   buyHull,
   buyPart,
   buyRepairKit,
+  buySmoke,
   refuelFull,
   repairFull,
   unfitPart,
@@ -508,7 +509,9 @@ export class CityScene extends Phaser.Scene {
             ? buyHull(p, row.id as HullId, this.city)
             : row.kind === 'part'
               ? buyPart(p, row.id, this.city)
-              : buyRepairKit(p),
+              : row.kind === 'smoke'
+                ? buySmoke(p)
+                : buyRepairKit(p),
         );
         const parked = hasGarage(s, this.city.id) ? this.city.name : CITY_BY_ID[HOME_GARAGE].name;
         const bought = row.kind === 'hull' ? `BOUGHT ${row.name}. OLD RIG PARKED AT ${parked}` : `BOUGHT ${row.name}`;
@@ -629,7 +632,7 @@ export class CityScene extends Phaser.Scene {
           section: shopSection(r),
           text: r.name,
           right: `${r.price} CR`,
-          color: r.kind === 'hull' ? PAL.pink : r.kind === 'kit' ? PAL.cyanPale : PAL.amber,
+          color: r.kind === 'hull' ? PAL.pink : r.kind === 'kit' || r.kind === 'smoke' ? PAL.cyanPale : PAL.amber,
           dim: !r.affordable,
           detail: `${r.summary}   ${r.delta}`,
         })),
@@ -877,7 +880,7 @@ export class CityScene extends Phaser.Scene {
       `HULL ${Math.ceil(s.vehicle.hp)}/${stats.maxHp}  ARMOR ${stats.armor}`,
       `SPEED ${Math.round(caravan.topSpeed)}  SWEEP ${stats.collectRadius}`,
       `FUEL ${s.vehicle.fuel.toFixed(0)}/${caravan.tankCap}`,
-      `CARGO ${s.vehicle.cargo.toFixed(0)}/${caravan.cargoCap}  KITS ${s.vehicle.repairKits}`,
+      `CARGO ${s.vehicle.cargo.toFixed(0)}/${caravan.cargoCap}  KITS ${s.vehicle.repairKits}  SMOKE ${s.vehicle.smoke ?? 0}`,
       `CARAVAN ${caravan.escorts}/${CARAVAN_CAP[s.vehicle.hullId]}${caravan.wrecked ? `  ${caravan.wrecked} WRECKED` : ''}`,
       ...stats.weapons.map((w, i) => `GUN ${i + 1} ${w.name.toUpperCase()} ${w.damage}`),
     ];

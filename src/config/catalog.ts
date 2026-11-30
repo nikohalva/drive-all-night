@@ -101,3 +101,5 @@ export const PARTS: Record<string, Part> = Object.fromEntries([
 ]);
 
 export const REPAIR_KIT = { price: 60, heal: 40 } as const;
+/** A smoke canister: hides one vehicle. Raiders hit what is hidden a quarter as often. */
+export const SMOKE = { price: 80, turns: 2, hitFactor: 0.25 } as const;

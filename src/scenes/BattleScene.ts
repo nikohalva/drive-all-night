@@ -24,6 +24,7 @@ import {
 import { applyInjuries, grantXp, levelUps } from '../sim/crew';
 import { CREW_XP } from '../config/crew';
 import type { Pirate } from '../sim/pirates';
+import { playShots, shotsDuration } from './battle/projectiles';
 import { applySalvage } from '../sim/salvage';
 import { makeRng, randomSeed } from '../sim/rng';
 
@@ -44,6 +45,7 @@ const ORDER_LABEL: Record<OrderType, string> = {
   brace: 'BRACE',
   move: 'SWAP ROW',
   kit: 'USE REPAIR KIT',
+  smoke: 'SMOKE SCREEN',
   flee: 'FLEE (WHOLE CARAVAN)',
 };
 
@@ -195,7 +197,7 @@ export class BattleScene extends Phaser.Scene {
       return targetsFor(this.battle, u, spotted);
     }
     if (type === 'guard') return this.mine().filter((m) => m.uid !== u.uid);
-    if (type === 'repair' || type === 'kit') return this.mine();
+    if (type === 'repair' || type === 'kit' || type === 'smoke') return this.mine();
     return [];
   }
 
@@ -214,7 +216,7 @@ export class BattleScene extends Phaser.Scene {
     if (!u) return;
     if (this.phase === 'order') {
       const type = this.menuItems()[this.menu];
-      if (type === 'fire' || type === 'guard' || type === 'repair' || type === 'kit') {
+      if (type === 'fire' || type === 'guard' || type === 'repair' || type === 'kit' || type === 'smoke') {
         const choices = this.targetChoices();
         if (choices.length === 0) return;
         // start on the weakest enemy, or the most hurt ally
@@ -225,7 +227,7 @@ export class BattleScene extends Phaser.Scene {
       }
       this.setOrder(u, { type } as Order);
     } else if (this.phase === 'target') {
-      const type = this.menuItems()[this.menu] as 'fire' | 'guard' | 'repair' | 'kit';
+      const type = this.menuItems()[this.menu] as 'fire' | 'guard' | 'repair' | 'kit' | 'smoke';
       const target = this.targetChoices()[this.targetIndex];
       if (target) this.setOrder(u, { type, target: target.uid });
     }
@@ -271,13 +273,18 @@ export class BattleScene extends Phaser.Scene {
     this.orders = {};
     this.active = 0;
     this.menu = 0;
+    const flight = shotsDuration(this.battle.shots.length);
+    playShots(this, this.battle.shots, (uid) => {
+      const u = this.battle.units.find((x) => x.uid === uid);
+      return u ? this.positionOf(u) : null;
+    });
     if (this.battle.outcome !== 'ongoing') {
       this.phase = 'over';
-      this.finish();
+      this.time.delayedCall(flight, () => this.finish());
       return;
     }
     this.phase = 'resolving';
-    this.time.delayedCall(ROUND_PAUSE_MS, () => {
+    this.time.delayedCall(Math.max(ROUND_PAUSE_MS, flight), () => {
       if (this.phase === 'resolving') this.phase = 'order';
     });
   }
@@ -424,6 +431,27 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
+    for (const u of b.units) {
+      if (!u.smoke || !isAlive(u)) continue;
+      const p = this.positionOf(u);
+      for (const [dx, dy, r] of [[-16, 4, 13], [0, -6, 17], [17, 5, 12], [3, 12, 14], [-9, -9, 9]]) {
+        ctx.fillStyle = 'rgba(170,165,195,0.55)';
+        ctx.beginPath();
+        ctx.arc(p.x + dx, p.y + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      this.text(ctx, `SMOKE ${u.smoke}`, p.x - 14, p.y - 2, PAL.white);
+    }
+
+    if (this.phase === 'target' && this.menuItems()[this.menu] === 'fire') {
+      const choices = this.targetChoices();
+      const covered = living(b, 'enemy').some((u) => u.row === 'back' && !choices.some((c) => c.uid === u.uid));
+      if (covered) {
+        const note = 'BACK ROW COVERED BY THEIR FRONT ROW';
+        this.text(ctx, note, COLUMN_X.enemy.front + 55 - textWidth(note) / 2, 62, PAL.amber);
+      }
+    }
+
     // log
     ctx.fillStyle = 'rgba(7,3,12,0.65)';
     ctx.fillRect(4, 4, 330, 34);
@@ -442,7 +470,12 @@ export class BattleScene extends Phaser.Scene {
       this.text(ctx, `ORDERS FOR ${title}`, 10, PANEL_Y + 7, PAL.cyan);
       this.menuItems().forEach((type, i) => {
         const selected = i === this.menu;
-        const label = type === 'kit' ? `${ORDER_LABEL.kit} (${b.repairKits})` : ORDER_LABEL[type];
+        const label =
+          type === 'kit'
+            ? `${ORDER_LABEL.kit} (${b.repairKits})`
+            : type === 'smoke'
+              ? `${ORDER_LABEL.smoke} (${b.smoke})`
+              : ORDER_LABEL[type];
         this.text(ctx, `${selected ? '>' : ' '} ${label}`, 10, PANEL_Y + 19 + i * 9, selected ? PAL.amber : '#b8a8d8');
       });
       const help =

@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.20.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.21.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -174,8 +174,13 @@ Turn-based, with a front and a back row. Only long-range or spotted attacks reac
 | Swap row | anyone | move between front and back |
 | Repair kit | any of your vehicles | restore 40 hull to itself or another; kits are shared |
 | Flee | your rig | the whole caravan tries to escape |
+| Smoke screen | any of your vehicles | hides itself or another for 2 rounds |
 
-**Q** gives automatic orders to everyone still waiting.
+**Q** gives automatic orders to everyone still waiting. Automatic orders never use kits or smoke.
+
+**Smoke canisters** cost 80 in any city shop and are shared by the caravan. Smoke goes up before anyone shoots and lasts two rounds. A hidden vehicle cannot fire; repairs, kits and other orders still work. Raiders aim at what they can see first, and hit a hidden vehicle a quarter as often.
+
+**Shots:** Pulse Gun glowing bolts, Twin Autocannon paired tracers, Arc Lance crackling arc, Lance Gunship rockets, Bulwark heavy shells, Night Fox thin needles; raiders lob bombs, fire harpoons or plasma.
 
 ## Crew
 

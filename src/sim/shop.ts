@@ -1,4 +1,4 @@
-import { HULLS, PARTS, REPAIR_KIT, SLOT_TYPES, type Part, type SlotType } from '../config/catalog';
+import { HULLS, PARTS, REPAIR_KIT, SLOT_TYPES, SMOKE, type Part, type SlotType } from '../config/catalog';
 import { CITY_BY_ID, START_CITY, type CityDef, type CityId } from '../config/cities';
 import { SPARE_SLOTS } from '../config/holdings';
 import { garageAt, hasGarage, stash } from './garage';
@@ -9,7 +9,7 @@ import { cityPrice, fitPart, type TxResult } from './economy';
 import type { GameState } from './game-state';
 
 export interface ShopRow {
-  kind: 'hull' | 'part' | 'kit';
+  kind: 'hull' | 'part' | 'kit' | 'smoke';
   id: string;
   name: string;
   price: number;
@@ -50,7 +50,7 @@ const SECTION: Record<SlotType, string> = {
 /** The shop heading an item is listed under. */
 export function shopSection(row: ShopRow): string {
   if (row.kind === 'hull') return 'RIGS';
-  if (row.kind === 'kit') return 'SUPPLIES';
+  if (row.kind === 'kit' || row.kind === 'smoke') return 'SUPPLIES';
   return SECTION[PARTS[row.id].slot];
 }
 
@@ -142,6 +142,15 @@ export function shopRows(s: GameState, city: CityDef = CITY_BY_ID[START_CITY]): 
     affordable: s.credits >= REPAIR_KIT.price,
     summary: `HEAL ${REPAIR_KIT.heal}`,
     delta: `OWNED ${s.vehicle.repairKits}`,
+  });
+  rows.push({
+    kind: 'smoke',
+    id: 'smoke',
+    name: 'SMOKE CANISTER',
+    price: SMOKE.price,
+    affordable: s.credits >= SMOKE.price,
+    summary: `HIDES A VEHICLE FOR ${SMOKE.turns} ROUNDS`,
+    delta: `OWNED ${s.vehicle.smoke ?? 0}`,
   });
   return rows;
 }
