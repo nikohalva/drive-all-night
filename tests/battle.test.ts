@@ -155,9 +155,9 @@ test('killing the last enemy wins before it can shoot back', () => {
 test('unarmed escorts cannot fire; everyone can brace and move', () => {
   const s = caravanGame();
   const b2 = startBattle(s, makePirateGroup(hit, 1, true));
-  expect(ordersFor(b2, role(b2, 'medic'))).toEqual(['repair', 'brace', 'move']);
-  expect(ordersFor(b2, role(b2, 'guardian'))).toEqual(['fire', 'guard', 'brace', 'move']);
-  expect(ordersFor(b2, role(b2, 'scout'))).toEqual(['fire', 'spot', 'brace', 'move']);
+  expect(ordersFor(b2, role(b2, 'medic'))).toEqual(['repair', 'brace', 'move', 'kit']);
+  expect(ordersFor(b2, role(b2, 'guardian'))).toEqual(['fire', 'guard', 'brace', 'move', 'kit']);
+  expect(ordersFor(b2, role(b2, 'scout'))).toEqual(['fire', 'spot', 'brace', 'move', 'kit']);
   expect(ordersFor(b2, lead(b2))).toEqual(['fire', 'brace', 'move', 'kit', 'flee']);
   expect(ordersFor(b2, role(b2, 'collector'))).toEqual(['brace', 'move']);
 });

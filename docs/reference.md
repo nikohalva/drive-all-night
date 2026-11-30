@@ -172,7 +172,7 @@ Turn-based, with a front and a back row. Only long-range or spotted attacks reac
 | Spot | Night Fox | everyone can hit the back row, +15% accuracy |
 | Brace | anyone | half damage |
 | Swap row | anyone | move between front and back |
-| Repair kit | your rig | restore 40 hull |
+| Repair kit | any of your vehicles | restore 40 hull to itself or another; kits are shared |
 | Flee | your rig | the whole caravan tries to escape |
 
 **Q** gives automatic orders to everyone still waiting.

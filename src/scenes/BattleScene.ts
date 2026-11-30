@@ -191,7 +191,7 @@ export class BattleScene extends Phaser.Scene {
       return targetsFor(this.battle, u, spotted);
     }
     if (type === 'guard') return this.mine().filter((m) => m.uid !== u.uid);
-    if (type === 'repair') return this.mine();
+    if (type === 'repair' || type === 'kit') return this.mine();
     return [];
   }
 
@@ -210,7 +210,7 @@ export class BattleScene extends Phaser.Scene {
     if (!u) return;
     if (this.phase === 'order') {
       const type = this.menuItems()[this.menu];
-      if (type === 'fire' || type === 'guard' || type === 'repair') {
+      if (type === 'fire' || type === 'guard' || type === 'repair' || type === 'kit') {
         const choices = this.targetChoices();
         if (choices.length === 0) return;
         // start on the weakest enemy, or the most hurt ally
@@ -221,7 +221,7 @@ export class BattleScene extends Phaser.Scene {
       }
       this.setOrder(u, { type } as Order);
     } else if (this.phase === 'target') {
-      const type = this.menuItems()[this.menu] as 'fire' | 'guard' | 'repair';
+      const type = this.menuItems()[this.menu] as 'fire' | 'guard' | 'repair' | 'kit';
       const target = this.targetChoices()[this.targetIndex];
       if (target) this.setOrder(u, { type, target: target.uid });
     }

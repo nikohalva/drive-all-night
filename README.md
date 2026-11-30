@@ -18,6 +18,7 @@ A new feature raises the middle number, a fix or small addition the last one.
 - The SERVICES tab is gone. Repairs and refuelling head the REPAIR SHOP tab (formerly FIT).
 - Crew are treated from the CREW tab, or with T in the crew screen while in a city
 - Arriving at a city or an allied mine offers to repair the vehicles and treat the wounded
+- In battle any of your vehicles can use a repair kit, on itself or another
 
 ### 0.18.0-alpha (2026-11-29)
 
