@@ -1,4 +1,4 @@
-import { HULLS, PARTS, REPAIR_KIT, SLOT_TYPES, type HullId, type SlotType } from '../config/catalog';
+import { HULLS, PARTS, REPAIR_KIT, SLOT_TYPES, SMOKE, type HullId, type SlotType } from '../config/catalog';
 import { CITY_BY_ID, START_CITY, cityPrice, type CityDef } from '../config/cities';
 import { caravanStats } from './caravan';
 import { HOME_GARAGE } from '../config/holdings';
@@ -116,6 +116,14 @@ export function buyHull(s: GameState, hullId: HullId, city: CityDef = HOME): TxR
     flags: { ...s.flags, won: s.flags.won || hullId === 'juggernaut' },
   };
   return done(clampToCaps(bought));
+}
+
+export function buySmoke(s: GameState): TxResult {
+  if (s.credits < SMOKE.price) return fail('credits');
+  return done({
+    ...withVehicle(s, { smoke: (s.vehicle.smoke ?? 0) + 1 }),
+    credits: s.credits - SMOKE.price,
+  });
 }
 
 export function buyRepairKit(s: GameState): TxResult {

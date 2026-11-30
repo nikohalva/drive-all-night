@@ -1,4 +1,7 @@
-import { REPAIR_KIT } from '../config/catalog';
+import { REPAIR_KIT, SMOKE } from '../config/catalog';
+import type { Shot } from './shots';
+import { INITIATIVE } from '../config/battle';
+import { caravanBonus } from './crew';
 import type { EscortKind, Row } from '../config/escorts';
 import { escortStats } from './escort-stats';
 import { caravanStats, isWrecked } from './caravan';
@@ -33,9 +36,15 @@ export interface Unit {
   level?: number;
   /** An allied clan rider: fights for you on auto orders. */
   ally?: boolean;
+  /** Rounds left hidden in smoke. */
+  smoke?: number;
+  /** Set on its turn and lasting until its next one. */
+  stance?: 'brace' | 'spot';
+  /** The ally it is shielding, until its next turn. */
+  guarding?: string;
 }
 
-export type OrderType = 'fire' | 'guard' | 'repair' | 'spot' | 'brace' | 'move' | 'kit' | 'flee';
+export type OrderType = 'fire' | 'guard' | 'repair' | 'spot' | 'brace' | 'move' | 'kit' | 'smoke' | 'flee';
 
 export type Order =
   | { type: 'fire'; target: string }
@@ -46,12 +55,23 @@ export type Order =
   | { type: 'move' }
   /** On itself unless a target is named. */
   | { type: 'kit'; target?: string }
+  /** Thrown over itself unless a target is named. */
+  | { type: 'smoke'; target?: string }
   | { type: 'flee' };
 
 export interface BattleState {
   round: number;
   units: Unit[];
   repairKits: number;
+  /** Smoke canisters left. */
+  smoke: number;
+  /** Everything fired in the last round, in order. */
+  shots: Shot[];
+  /** This round's turn order, fastest first, and how far through it we are. */
+  queue: string[];
+  turn: number;
+  /** A comms officer's help, added to your vehicles' initiative. */
+  initiativeBonus: number;
   /** Added to the flee chance (scouts). */
   fleeBonus: number;
   log: string[];
@@ -69,7 +89,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export const isAlive = (u: Unit): boolean => u.hp > 0;
 export const living = (b: BattleState, side: Side): Unit[] => b.units.filter((u) => u.side === side && isAlive(u));
 
-export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = []): BattleState {
+export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = [], allyClan?: string): BattleState {
   const stats = vehicleStats(s.vehicle);
   const units: Unit[] = [
     {
@@ -148,8 +168,16 @@ export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = 
     round: 1,
     units,
     repairKits: s.vehicle.repairKits,
+    smoke: s.vehicle.smoke ?? 0,
+    shots: [],
+    queue: [],
+    turn: 0,
+    initiativeBonus: INITIATIVE.PER_COMMS * caravanBonus(s, 'comms'),
     fleeBonus: caravanStats(s).fleeBonus,
-    log: ['Contact! Give your orders.'],
+    log: [
+      'Contact! Give your orders.',
+      ...(allies.length > 0 && allyClan ? [`A rider of the ${allyClan} joins you.`] : []),
+    ],
     outcome: 'ongoing',
     stolenCargo: 0,
     cargoAtStart: s.vehicle.cargo,
@@ -166,12 +194,13 @@ export function targetsFor(b: BattleState, attacker: Unit, spotted: boolean): Un
 /** The orders a unit can be given, in menu order. */
 export function ordersFor(b: BattleState, u: Unit): OrderType[] {
   const out: OrderType[] = [];
-  if (u.guns.length > 0) out.push('fire');
+  if (u.guns.length > 0 && !u.smoke) out.push('fire');
   if (u.role === 'guardian') out.push('guard');
   if (u.role === 'medic') out.push('repair');
   if (u.role === 'scout') out.push('spot');
   out.push('brace', 'move');
   if (b.repairKits > 0 && !u.ally) out.push('kit');
+  if (b.smoke > 0 && !u.ally) out.push('smoke');
   if (u.role === 'lead') out.push('flee');
   return out;
 }
@@ -192,7 +221,7 @@ export function autoOrders(b: BattleState): Record<string, Order> {
   const shooters = mine.filter((u) => u.guns.length > 0).length;
   for (const u of mine) {
     const target = targetsFor(b, u, false).sort((a, c) => a.hp - c.hp)[0];
-    const fire: Order | undefined = u.guns.length > 0 && target ? { type: 'fire', target: target.uid } : undefined;
+    const fire: Order | undefined = u.guns.length > 0 && !u.smoke && target ? { type: 'fire', target: target.uid } : undefined;
     if (u.role === 'guardian' && badlyHurt && badlyHurt.uid !== u.uid) {
       orders[u.uid] = { type: 'guard', target: badlyHurt.uid };
     } else if (u.role === 'medic') {
@@ -206,134 +235,211 @@ export function autoOrders(b: BattleState): Record<string, Order> {
   return orders;
 }
 
-/** Play one round: your orders in caravan order, then every living enemy attacks. */
-export function resolveRound(b: BattleState, orders: Record<string, Order>, rng: Rng): BattleState {
+/** Roll this round's turn order. */
+export function startRound(b: BattleState, rng: Rng): BattleState {
+  const queue = b.units
+    .filter(isAlive)
+    .map((u) => ({
+      uid: u.uid,
+      score: u.speed + (u.side === 'player' && !u.ally ? b.initiativeBonus : 0) + rng() * INITIATIVE.ROLL,
+    }))
+    .sort((a, c) => c.score - a.score)
+    .map((x) => x.uid);
+  return { ...b, queue, turn: 0 };
+}
+
+export const currentUnit = (b: BattleState): Unit | undefined => b.units.find((u) => u.uid === b.queue[b.turn]);
+
+export const spottedNow = (b: BattleState): boolean => living(b, 'player').some((u) => u.stance === 'spot');
+
+/**
+ * Whoever is next in the order acts: your vehicle follows `order` (braces without one, and allied
+ * riders decide for themselves), a raider attacks. `shots` holds what this turn fired.
+ */
+export function takeTurn(b: BattleState, order: Order | undefined, rng: Rng): BattleState {
   if (b.outcome !== 'ongoing') return b;
-  const units = b.units.map((u) => ({ ...u }));
-  const state: BattleState = { ...b, units, log: [...b.log] };
+  const rolled = b.queue.length > 0 ? b : startRound(b, rng);
+  const units = rolled.units.map((u) => ({ ...u }));
+  const state: BattleState = { ...rolled, units, log: [...rolled.log], shots: [] };
+  const actor = units.find((u) => u.uid === state.queue[state.turn]);
+
+  if (actor && isAlive(actor)) {
+    delete actor.stance;
+    delete actor.guarding;
+    if (actor.side === 'enemy') attack(state, actor, rng);
+    else {
+      const chosen = order ?? (actor.ally ? autoOrders(state)[actor.uid] : undefined) ?? { type: 'brace' };
+      if (command(state, actor, chosen, rng) === 'fled') return finish(state, 'fled');
+    }
+  }
+
+  const lead = units.find((u) => u.role === 'lead');
+  if (lead && !isAlive(lead)) {
+    state.log.push('Your rig is dead in the sand.');
+    return finish(state, 'lost');
+  }
+  if (living(state, 'enemy').length === 0) {
+    state.log.push('The attackers are finished.');
+    return finish(state, 'won');
+  }
+
+  let turn = state.turn + 1;
+  while (turn < state.queue.length && !units.some((u) => u.uid === state.queue[turn] && isAlive(u))) turn++;
+  const log = state.log.slice(-MAX_LOG);
+  if (turn < state.queue.length) return { ...state, turn, log };
+
+  // the round is over: smoke thins and everyone rolls again
+  for (const u of units) {
+    if (u.smoke === undefined) continue;
+    if (u.smoke <= 1) delete u.smoke;
+    else u.smoke -= 1;
+  }
+  return startRound({ ...state, round: state.round + 1, log }, rng);
+}
+
+/** One of your vehicles carries out an order. */
+function command(state: BattleState, u: Unit, o: Order, rng: Rng): 'fled' | undefined {
   const log = (line: string): void => {
     state.log.push(line);
   };
-  const byUid = (uid: string): Unit | undefined => units.find((u) => u.uid === uid);
-  const mine = units.filter((u) => u.side === 'player' && isAlive(u));
-  const leadUnit = mine.find((u) => u.role === 'lead');
-
-  // flee is the lead's call and replaces the round
-  if (leadUnit && orders[leadUnit.uid]?.type === 'flee') {
-    const slowest = Math.min(...mine.map((u) => u.speed));
-    const fastest = Math.max(0, ...living(state, 'enemy').map((u) => u.speed));
-    const chance = clamp(0.35 + (slowest - fastest) / 100 + b.fleeBonus, 0.1, 0.9);
-    if (rng() < chance) {
-      log('The caravan breaks away!');
-      return finish(state, 'fled');
+  const byUid = (uid: string): Unit | undefined => state.units.find((x) => x.uid === uid);
+  switch (o.type) {
+    case 'flee': {
+      if (u.role !== 'lead') break;
+      const slowest = Math.min(...living(state, 'player').map((x) => x.speed));
+      const fastest = Math.max(0, ...living(state, 'enemy').map((x) => x.speed));
+      const chance = clamp(0.35 + (slowest - fastest) / 100 + state.fleeBonus, 0.1, 0.9);
+      if (rng() < chance) {
+        log('The caravan breaks away!');
+        return 'fled';
+      }
+      log("You can't shake them!");
+      break;
     }
-    log("You can't shake them!");
-  }
-
-  const spotted = mine.some((u) => u.role === 'scout' && orders[u.uid]?.type === 'spot');
-  if (spotted) log('Scouts mark the targets.');
-  const guards = new Map<string, string>(); // protected uid -> guardian uid
-  const bracing = new Set<string>();
-  for (const u of mine) {
-    const o = orders[u.uid];
-    if (o?.type === 'guard' && u.role === 'guardian' && byUid(o.target)?.side === 'player') guards.set(o.target, u.uid);
-    if (!o || o.type === 'brace') bracing.add(u.uid);
-  }
-
-  for (const u of mine) {
-    if (!isAlive(u)) continue;
-    const o: Order = orders[u.uid] ?? { type: 'brace' };
-    switch (o.type) {
-      case 'fire': {
-        const valid = targetsFor(state, u, spotted);
-        let target = valid.find((t) => t.uid === o.target);
-        if (!target) target = [...valid].sort((a, c) => a.hp - c.hp)[0];
-        if (!target) break;
-        for (const gun of u.guns) {
-          if (!isAlive(target)) break;
-          if (rng() < Math.min(0.95, gun.accuracy + (spotted ? SPOT_BONUS : 0))) {
-            const dmg = Math.max(1, gun.damage - target.armor);
-            target.hp = Math.max(0, target.hp - dmg);
-            log(`${gun.name} hits ${target.name} for ${dmg}.`);
-          } else {
-            log(`${gun.name} misses.`);
-          }
+    case 'fire': {
+      if (u.smoke) {
+        log(`${u.name} cannot see to shoot.`);
+        break;
+      }
+      const spotted = spottedNow(state);
+      const valid = targetsFor(state, u, spotted);
+      let target = valid.find((t) => t.uid === o.target);
+      if (!target) target = [...valid].sort((a, c) => a.hp - c.hp)[0];
+      if (!target) break;
+      for (const gun of u.guns) {
+        if (!isAlive(target)) break;
+        const landed = rng() < Math.min(0.95, gun.accuracy + (spotted ? SPOT_BONUS : 0));
+        state.shots.push({ from: u.uid, to: target.uid, gun: gun.name, role: u.role, hit: landed, hostile: false });
+        if (landed) {
+          const dmg = Math.max(1, gun.damage - target.armor);
+          target.hp = Math.max(0, target.hp - dmg);
+          log(`${gun.name} hits ${target.name} for ${dmg}.`);
+        } else {
+          log(`${gun.name} misses.`);
         }
-        break;
       }
-      case 'repair': {
-        const ally = byUid(o.target);
-        if (u.role !== 'medic' || !ally || ally.side !== 'player' || !isAlive(ally)) break;
-        const before = ally.hp;
-        ally.hp = Math.min(ally.maxHp, ally.hp + u.heal);
-        log(`${u.name} patches ${ally.name} (+${Math.round(ally.hp - before)}).`);
-        break;
-      }
-      case 'kit': {
-        const patient = byUid(o.target ?? u.uid);
-        if (u.ally || !patient || patient.side !== 'player' || !isAlive(patient)) break;
-        if (state.repairKits <= 0) {
-          log('No repair kits left.');
+      break;
+    }
+    case 'repair': {
+      const ally = byUid(o.target);
+      if (u.role !== 'medic' || !ally || ally.side !== 'player' || !isAlive(ally)) break;
+      const before = ally.hp;
+      ally.hp = Math.min(ally.maxHp, ally.hp + u.heal);
+      log(`${u.name} patches ${ally.name} (+${Math.round(ally.hp - before)}).`);
+      break;
+    }
+    case 'kit':
+    case 'smoke': {
+      const target = byUid(o.target ?? u.uid);
+      if (u.ally || !target || target.side !== 'player' || !isAlive(target)) break;
+      const whose = target.role === 'lead' ? 'your rig' : target.name;
+      if (o.type === 'smoke') {
+        if (state.smoke <= 0) {
+          log('No smoke left.');
           break;
         }
-        state.repairKits -= 1;
-        const was = patient.hp;
-        patient.hp = Math.min(patient.maxHp, patient.hp + REPAIR_KIT.heal);
-        const whose = patient.role === 'lead' ? 'your rig' : patient.name;
-        log(`A repair kit patches ${whose} (+${Math.round(patient.hp - was)}).`);
+        state.smoke -= 1;
+        target.smoke = SMOKE.turns;
+        log(`Smoke covers ${whose}.`);
         break;
       }
-      case 'move':
-        u.row = u.row === 'front' ? 'back' : 'front';
-        log(`${u.name} moves to the ${u.row} row.`);
-        break;
-      case 'guard': {
-        const ally = byUid(o.target);
-        if (ally) log(`${u.name} guards ${ally.name}.`);
+      if (state.repairKits <= 0) {
+        log('No repair kits left.');
         break;
       }
-      default:
-        break;
+      state.repairKits -= 1;
+      const was = target.hp;
+      target.hp = Math.min(target.maxHp, target.hp + REPAIR_KIT.heal);
+      log(`A repair kit patches ${whose} (+${Math.round(target.hp - was)}).`);
+      break;
     }
-    if (living(state, 'enemy').length === 0) {
-      log('The attackers are finished.');
-      return finish(state, 'won');
+    case 'move':
+      u.row = u.row === 'front' ? 'back' : 'front';
+      log(`${u.name} moves to the ${u.row} row.`);
+      break;
+    case 'guard': {
+      const ally = byUid(o.target);
+      if (u.role !== 'guardian' || ally?.side !== 'player') break;
+      u.guarding = ally.uid;
+      log(`${u.name} guards ${ally.name}.`);
+      break;
     }
+    case 'spot':
+      if (u.role !== 'scout') break;
+      u.stance = 'spot';
+      log('Scouts mark the targets.');
+      break;
+    case 'brace':
+      u.stance = 'brace';
+      break;
   }
+  return undefined;
+}
 
-  // enemies pick on the weakest target they can reach
-  for (const e of units.filter((x) => x.side === 'enemy' && isAlive(x))) {
-    const target = targetsFor(state, e, false).sort((a, c) => a.hp - c.hp)[0];
-    if (!target) break;
-    for (const gun of e.guns) {
-      if (rng() >= gun.accuracy) {
-        log(`${e.name} misses.`);
-        continue;
-      }
-      const guardian = guards.has(target.uid) ? byUid(guards.get(target.uid) as string) : undefined;
-      const recipient = guardian && isAlive(guardian) ? guardian : target;
-      let dmg = Math.max(1, gun.damage - recipient.armor);
-      if (recipient !== target) dmg = Math.ceil(dmg / 2);
-      if (bracing.has(recipient.uid)) dmg = Math.ceil(dmg / 2);
-      recipient.hp = Math.max(0, recipient.hp - dmg);
-      const grab = Math.min(5, (state.cargoAtStart ?? 0) - state.stolenCargo);
-      if (e.role === 'harpoon' && recipient === target && grab > 0) {
-        state.stolenCargo += grab;
-        log(`${e.name} rips away ${Math.round(grab)} cargo!`);
-      }
-      log(
-        recipient === target
-          ? `${e.name} hits ${target.name} for ${dmg}.`
-          : `${recipient.name} shields ${target.name}, taking ${dmg}.`,
-      );
+/** A raider goes for the weakest target it can reach, preferring one it can see. */
+function attack(state: BattleState, e: Unit, rng: Rng): void {
+  const log = (line: string): void => {
+    state.log.push(line);
+  };
+  const target = targetsFor(state, e, false).sort((a, c) => Number(!!a.smoke) - Number(!!c.smoke) || a.hp - c.hp)[0];
+  if (!target) return;
+  for (const gun of e.guns) {
+    const landed = rng() < gun.accuracy * (target.smoke ? SMOKE.hitFactor : 1);
+    state.shots.push({ from: e.uid, to: target.uid, gun: gun.name, role: e.role, hit: landed, hostile: true });
+    if (!landed) {
+      log(`${e.name} misses.`);
+      continue;
     }
-    if (leadUnit && !isAlive(leadUnit)) {
-      log('Your rig is dead in the sand.');
-      return finish(state, 'lost');
+    const guardian = living(state, 'player').find((x) => x.guarding === target.uid);
+    const recipient = guardian ?? target;
+    let dmg = Math.max(1, gun.damage - recipient.armor);
+    if (recipient !== target) dmg = Math.ceil(dmg / 2);
+    if (recipient.stance === 'brace') dmg = Math.ceil(dmg / 2);
+    recipient.hp = Math.max(0, recipient.hp - dmg);
+    const grab = Math.min(5, (state.cargoAtStart ?? 0) - state.stolenCargo);
+    if (e.role === 'harpoon' && recipient === target && grab > 0) {
+      state.stolenCargo += grab;
+      log(`${e.name} rips away ${Math.round(grab)} cargo!`);
     }
+    log(
+      recipient === target
+        ? `${e.name} hits ${target.name} for ${dmg}.`
+        : `${recipient.name} shields ${target.name}, taking ${dmg}.`,
+    );
   }
+}
 
-  return { ...state, round: state.round + 1, log: state.log.slice(-MAX_LOG) };
+/** Play the rest of the current round, each vehicle following the order given for it. */
+export function resolveRound(b: BattleState, orders: Record<string, Order>, rng: Rng): BattleState {
+  if (b.outcome !== 'ongoing') return b;
+  let state = b.queue.length > 0 ? b : startRound(b, rng);
+  const round = state.round;
+  const shots: Shot[] = [];
+  while (state.outcome === 'ongoing' && state.round === round) {
+    state = takeTurn(state, orders[state.queue[state.turn]], rng);
+    shots.push(...state.shots);
+  }
+  return { ...state, shots };
 }
 
 function finish(state: BattleState, outcome: BattleState['outcome']): BattleState {
@@ -366,6 +472,8 @@ export function applyBattleResult(
     ...s.vehicle,
     hp: leadUnit ? leadUnit.hp : s.vehicle.hp,
     repairKits: b.repairKits,
+    // only noted once you have ever carried smoke
+    ...(b.smoke > 0 || s.vehicle.smoke !== undefined ? { smoke: b.smoke } : {}),
     cargo: Math.max(0, s.vehicle.cargo - (b.stolenCargo ?? 0)),
   };
   const next: GameState = { ...s, caravan, vehicle };

@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.20.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.22.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -162,6 +162,14 @@ A wrecked escort (hull 0) is towed until repaired in a city.
 
 ## Battle
 
+### Turn order
+
+Each round everyone rolls: **speed** (including drivers and engines) + 8 per skill level of your best comms and navigation officer (your vehicles only) + a random 0-20. Highest goes first, and the turn order is shown at the bottom. You order each of your vehicles on its turn; raiders and allied riders move on their own.
+
+- Bracing, spotting and guarding start on that vehicle's turn and last until its next one, so a slow vehicle protects itself late.
+- Smoke covers from the moment it is thrown, until the end of the following round.
+- Flee is your rig's order on its turn.
+
 Turn-based, with a front and a back row. Only long-range or spotted attacks reach the back row while the front stands.
 
 | Order | Who | Effect |
@@ -174,8 +182,13 @@ Turn-based, with a front and a back row. Only long-range or spotted attacks reac
 | Swap row | anyone | move between front and back |
 | Repair kit | any of your vehicles | restore 40 hull to itself or another; kits are shared |
 | Flee | your rig | the whole caravan tries to escape |
+| Smoke screen | any of your vehicles | hides itself or another for 2 rounds |
 
-**Q** gives automatic orders to everyone still waiting.
+**Q** gives automatic orders to this vehicle and the rest of yours until the round ends. Automatic orders never use kits or smoke.
+
+**Smoke canisters** cost 80 in any city shop and are shared by the caravan. Smoke covers from the moment it is thrown and lasts to the end of the next round. A hidden vehicle cannot fire; repairs, kits and other orders still work. Raiders aim at what they can see first, and hit a hidden vehicle a quarter as often.
+
+**Shots:** Pulse Gun glowing bolts, Twin Autocannon paired tracers, Arc Lance crackling arc, Lance Gunship rockets, Bulwark heavy shells, Night Fox thin needles; raiders lob bombs, fire harpoons or plasma.
 
 ## Crew
 

@@ -562,7 +562,7 @@ export class DriveScene extends Phaser.Scene {
       (m) => relation(s, m).allied && Math.hypot(m.x - s.player.x, nearestCopy(m.y, s.player.y) - s.player.y) < ALLY_HELP_RADIUS,
     );
     const allies = allied && this.raidRng() < 0.5 ? [makeClanRider(group.level)] : [];
-    this.scene.launch('battle', { enemies: group.pirates, allies });
+    this.scene.launch('battle', { enemies: group.pirates, allies, allyClan: allied?.clan });
   }
 
   /** Mines stay put while the night moves: draw the ones near the rig, lit while open. */

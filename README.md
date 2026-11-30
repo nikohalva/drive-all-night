@@ -13,6 +13,21 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.22.0-alpha (2026-11-30)
+
+- Battles run in speed order, yours and theirs mixed. You give each vehicle its order when its turn comes.
+- A comms and navigation officer gets your whole caravan moving sooner
+
+### 0.21.0-alpha (2026-11-30)
+
+- Smoke canisters: hide a vehicle for two rounds. It cannot shoot, and raiders rarely hit it.
+- Shots fly across the battle, looking different for each kind of gun
+- The battle says when the enemy back row is covered
+
+### 0.20.1-alpha (2026-11-30)
+
+- A battle says when a clan rider from an ally joins you
+
 ### 0.20.0-alpha (2026-11-30)
 
 - Your rig rides nearer the middle of the screen

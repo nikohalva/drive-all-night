@@ -14,6 +14,7 @@ test('a new game shops for two bigger hulls, twelve upgrade parts and repair kit
     'hull',
     ...Array(14).fill('part'),
     'kit',
+    'smoke',
   ]);
   expect(rows.slice(0, 2).map((r) => r.id)).toEqual(['hauler', 'juggernaut']);
   expect(rows.every((r) => !r.affordable)).toBe(true);

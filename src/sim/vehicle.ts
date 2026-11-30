@@ -11,6 +11,8 @@ export interface VehicleState {
   fuel: number;
   cargo: number;
   repairKits: number;
+  /** Smoke canisters; absent until you have bought one. */
+  smoke?: number;
 }
 
 export interface WeaponStats {
