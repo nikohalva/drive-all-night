@@ -69,7 +69,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export const isAlive = (u: Unit): boolean => u.hp > 0;
 export const living = (b: BattleState, side: Side): Unit[] => b.units.filter((u) => u.side === side && isAlive(u));
 
-export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = []): BattleState {
+export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = [], allyClan?: string): BattleState {
   const stats = vehicleStats(s.vehicle);
   const units: Unit[] = [
     {
@@ -149,7 +149,10 @@ export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = 
     units,
     repairKits: s.vehicle.repairKits,
     fleeBonus: caravanStats(s).fleeBonus,
-    log: ['Contact! Give your orders.'],
+    log: [
+      'Contact! Give your orders.',
+      ...(allies.length > 0 && allyClan ? [`A rider of the ${allyClan} joins you.`] : []),
+    ],
     outcome: 'ongoing',
     stolenCargo: 0,
     cargoAtStart: s.vehicle.cargo,

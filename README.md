@@ -13,6 +13,10 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.20.1-alpha (2026-11-30)
+
+- A battle says when a clan rider from an ally joins you
+
 ### 0.20.0-alpha (2026-11-30)
 
 - Your rig rides nearer the middle of the screen

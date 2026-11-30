@@ -50,6 +50,8 @@ const ORDER_LABEL: Record<OrderType, string> = {
 export interface BattleData {
   enemies: Pirate[];
   allies?: Pirate[];
+  /** The clan whose riders these allies are. */
+  allyClan?: string;
 }
 
 type Phase = 'order' | 'target' | 'resolving' | 'over';
@@ -58,6 +60,7 @@ type Phase = 'order' | 'target' | 'resolving' | 'over';
 export class BattleScene extends Phaser.Scene {
   private enemies0: Pirate[] = [];
   private allies0: Pirate[] = [];
+  private allyClan?: string;
   private battle!: BattleState;
   private rng = makeRng(1);
   private orders: Record<string, Order> = {};
@@ -78,11 +81,12 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleData): void {
     this.enemies0 = data.enemies.map((e) => ({ ...e }));
     this.allies0 = (data.allies ?? []).map((e) => ({ ...e }));
+    this.allyClan = data.allyClan;
   }
 
   create(): void {
     this.rng = makeRng(randomSeed());
-    this.battle = startBattle(getState(), this.enemies0, this.allies0);
+    this.battle = startBattle(getState(), this.enemies0, this.allies0, this.allyClan);
     this.orders = {};
     this.active = 0;
     this.menu = 0;

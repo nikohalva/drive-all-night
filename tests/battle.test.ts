@@ -1,3 +1,4 @@
+import { makeClanRider } from '../src/sim/raids';
 import { REPAIR_KIT } from '../src/config/catalog';
 import {
   applyBattleResult,
@@ -267,4 +268,11 @@ test('harpoons only take cargo that is there, and not through a guardian', () =>
   const weakLead = { ...b2, units: b2.units.map((u) => (u.uid === leadUid ? { ...u, hp: 30 } : u)) };
   const guarded = resolveRound(weakLead, { [guardUid]: { type: 'guard', target: leadUid } }, hit);
   expect(guarded.stolenCargo).toBe(0);
+});
+
+test('the log says whose rider has come to help', () => {
+  const riders = [makeClanRider(2)];
+  const b = startBattle(newGame(1), makePirateGroup(hit, 1, true), riders, 'QUIET DRILL');
+  expect(b.log).toEqual(['Contact! Give your orders.', 'A rider of the QUIET DRILL joins you.']);
+  expect(startBattle(newGame(1), makePirateGroup(hit, 1, true), [], 'QUIET DRILL').log).toHaveLength(1);
 });
