@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.18.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.19.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -43,7 +43,7 @@ Hulls are bought in any city (press Enter twice). Buying the Juggernaut wins.
 When you buy a bigger hull, the new one arrives with basic gear. The old rig is parked with all its parts in that city's garage, or towed to Dusk Citadel if you have no garage there. Spares, cargo and crew stay with you. On the **GARAGE** tab you can:
 
 - **Drive** it again; the rig you were driving is parked instead. Your caravan must fit its limit.
-- **Add it to the caravan.** It needs crew, uses the hull's seats and fights with its own guns. Its parts can be moved on the **FIT** tab, though it keeps at least one engine and tank (swap in a basic one to free a good one).
+- **Add it to the caravan.** It needs crew, uses the hull's seats and fights with its own guns. Its parts can be moved on the **REPAIR SHOP** tab, though it keeps at least one engine and tank (swap in a basic one to free a good one).
 - **Sell** it with its parts: half the hull price (250 for a Scout) plus the parts.
 
 | Hull | Price | Hull points | Collector slots | Weapon slots | Cargo / armor slots | Escorts | Crew seats |
@@ -54,7 +54,11 @@ When you buy a bigger hull, the new one arrives with basic gear. The old rig is 
 
 Every hull has one engine, one tank and one radar slot. Bigger hulls burn more fuel: 0.25, 0.5 and 0.75 per second.
 
-## Fitting (FIT tab)
+## Repair shop
+
+The **REPAIR SHOP** tab starts with: repair your rig, repair the caravan (wrecks included) and refuel.
+
+### Fitting
 
 - Your rig's slots are listed with the parts that can go in each, aboard or in this city's garage. Pick one and press Enter. U removes the fitted part.
 - Caravan vehicles have upgrade slots (below). Parked vehicles must be taken out of the garage before fitting.
@@ -106,7 +110,7 @@ The starting rig sees 700. Radars do not stack, and they do not make raiders str
 | Hauler | 15% | 68 / 89 / 111 |
 | Juggernaut | 30% | 56 / 74 / 91 |
 
-Acceleration drops by the same share. Engines are bought in the shop and fitted on the **FIT** tab, to your rig and to caravan vehicles (an escort gains +13 or +25 from engine 2 or 3). The caravan moves at its slowest vehicle's speed.
+Acceleration drops by the same share. Engines are bought in the shop and fitted on the **REPAIR SHOP** tab, to your rig and to caravan vehicles (an escort gains +13 or +25 from engine 2 or 3). The caravan moves at its slowest vehicle's speed.
 
 ## Parts
 
@@ -209,7 +213,7 @@ Only the best fit person of each role counts in a vehicle.
 - **Escorts need someone fit aboard**, or they are towed: no guns, sweeping or scouting.
 - **Health:** 0-100. Below 40 a person cannot work.
 - **Wounds** come from battle damage; a wrecked vehicle is very dangerous.
-- **Healing** happens slowly on the road, or at once in a city (SERVICES, 1 credit per health point).
+- **Healing** happens slowly on the road, or at once in a city (CREW tab, 1 credit per health point).
 - **Recruits:** four per city, changing every 15 minutes.
 
 ## Experience
@@ -247,8 +251,10 @@ Before the city menu opens you decide, one at a time:
 
 1. **Particle X:** sell it all at this city's price, or keep it. This is the only place to sell it.
 2. **Payday:** pay the crew, or don't. The screen shows who is owed and who would quit.
+3. **Damage:** repair every vehicle, or leave it.
+4. **The wounded:** treat them, or not now.
 
-A step is skipped when there is nothing to sell or nobody to pay. Mines have no arrival screen.
+A step is skipped when there is nothing to do. An **allied** mine offers steps 3 and 4 too, for carried credits only (repairs at 2 per hull point). Elsewhere in the city you can treat the crew on the **CREW** tab, or with **T** in the crew screen.
 
 ## Cities
 
