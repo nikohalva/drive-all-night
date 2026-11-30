@@ -5,8 +5,11 @@ export const ZOOM = {
   /** At top speed this much of the normal scale is drawn: about 40% more in each direction. */
   OUT: 0.7,
   /** How quickly the view follows, per second. */
-  EASE: 1.8,
+  EASE: 1.1,
 } as const;
+
+/** Where the rig sits on screen: near the middle, a little low so more of the road shows ahead. */
+export const RIG_SCREEN = { x: VIEW.W / 2, y: Math.round(VIEW.H * 0.58) } as const;
 
 export function zoomFor(speed: number, topSpeed: number): number {
   if (topSpeed <= 0) return 1;

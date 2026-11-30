@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { PAL } from '../../art/palette';
+import { RIG_SCREEN } from '../../sim/camera';
 import { nearestCopy, sunsetY, type Zone } from '../../sim/world';
 import { VIEW_H, VIEW_W } from './particles-layer';
 
 const hex = (c: string): number => parseInt(c.slice(1), 16);
 
-/** Where the rig sits on screen: low, so more of the road toward the sunset shows. */
-export const RIG_SCREEN_X = VIEW_W / 2;
-export const RIG_SCREEN_Y = Math.round(VIEW_H * 0.72);
+export const RIG_SCREEN_X = RIG_SCREEN.x;
+export const RIG_SCREEN_Y = RIG_SCREEN.y;
 
 const DARKNESS: Record<Zone, number> = { sunset: 0.1, deep: 0.4, predawn: 0.3, scorch: 0, dawn: 0 };
 
@@ -39,11 +39,8 @@ export class Lighting {
 
   update(f: LightingFrame): void {
     this.darkAlpha += (DARKNESS[f.zone] - this.darkAlpha) * Math.min(1, f.dt * 2);
-    // undo the camera zoom, which would otherwise shrink the screen-space overlays too
-    const k = 1 / f.zoom;
-    for (const g of [this.dark, this.sun, this.glow]) {
-      g.setScale(k).setPosition((VIEW_W / 2) * (1 - k), (VIEW_H / 2) * (1 - k));
-    }
+    // the cameras zoom about the top-left corner; undo the speed zoom so overlays stay screen-sized
+    for (const g of [this.dark, this.sun, this.glow]) g.setScale(1 / f.zoom);
     this.drawDarkness();
     this.drawSunAndHaze(f);
     this.drawGlow(f);

@@ -1,4 +1,4 @@
-import { VIEW } from '../config/view';
+import { RENDER_SCALE } from '../config/view';
 import { sound } from '../audio/engine';
 import Phaser from 'phaser';
 import { CITY_DOCK_Y, CITY_H, CITY_W, ESCORT_H, rigLayout, rigSignature } from '../art/painters';
@@ -65,6 +65,7 @@ import { discoverWrecks, searchWreck, wreckInReach } from '../sim/desert';
 import { DesertLayer } from './drive/desert-layer';
 import { discoverVacant, vacantSites } from '../sim/shelter';
 import { easeZoom, viewRect, zoomFor } from '../sim/camera';
+import { blipsFor } from '../sim/blips';
 import { Turbo } from '../sim/turbo';
 import { GroundLayer } from './drive/ground';
 import { Lighting, RIG_SCREEN_X, RIG_SCREEN_Y } from './drive/lighting';
@@ -169,7 +170,6 @@ export class DriveScene extends Phaser.Scene {
     }
     this.turbo = new Turbo();
     this.zoom = 1;
-    this.cameras.main.setZoom(1);
     this.raidRng = makeRng(randomSeed());
     this.raidTimer = 0;
     this.currentRaid = null;
@@ -482,17 +482,16 @@ export class DriveScene extends Phaser.Scene {
     const zoom = this.zoom;
     const view = viewRect(k, { x: RIG_SCREEN_X, y: RIG_SCREEN_Y }, zoom);
     const camera = this.cameras.main;
-    camera.setZoom(zoom);
-    // the camera zooms about its middle, so scroll to keep the rig where it was
-    camera.setScroll(
-      Math.round(view.x + view.w / 2 - VIEW.W / 2),
-      Math.round(view.y + view.h / 2 - VIEW.H / 2),
-    );
+    camera.setZoom(zoom * RENDER_SCALE);
+    // snap to whole canvas pixels so the ground does not shimmer as it scrolls
+    const step = zoom * RENDER_SCALE;
+    camera.setScroll(Math.round(view.x * step) / step, Math.round(view.y * step) / step);
     const scrollX = Math.floor(view.x);
     const scrollY = Math.floor(view.y);
     const w = Math.ceil(view.w) + 1;
     const h = Math.ceil(view.h) + 1;
 
+    ui.blips = blipsFor(this.pirates.groups, k, view, zoom, caravanStats(getState()).sight);
     this.ground.update(scrollX, scrollY, w, h);
     this.sparks.update(scrollX, scrollY, w, h, t, time);
     this.desert.update(scrollX, scrollY, w, h, time, getState().wrecks.searched);
