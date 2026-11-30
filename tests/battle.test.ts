@@ -265,8 +265,14 @@ test('harpoons only take cargo that is there, and not through a guardian', () =>
   const leadUid = b2.units.find((u) => u.role === 'lead')?.uid ?? '';
   const guardUid = b2.units.find((u) => u.role === 'guardian')?.uid ?? '';
   // everyone else stays healthier than the lead, and the guardian covers it
-  const weakLead = { ...b2, units: b2.units.map((u) => (u.uid === leadUid ? { ...u, hp: 30 } : u)) };
-  const guarded = resolveRound(weakLead, { [guardUid]: { type: 'guard', target: leadUid } }, hit);
+  // already guarding: it moved earlier, whatever the speeds
+  const weakLead = {
+    ...b2,
+    units: b2.units.map((u) =>
+      u.uid === leadUid ? { ...u, hp: 30, speed: 1 } : u.uid === guardUid ? { ...u, guarding: leadUid, speed: 1 } : u,
+    ),
+  };
+  const guarded = resolveRound(weakLead, {}, hit);
   expect(guarded.stolenCargo).toBe(0);
 });
 

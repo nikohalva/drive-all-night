@@ -39,7 +39,9 @@ test('any vehicle can throw smoke while you have some', () => {
 });
 
 test('smoke covers a vehicle for two rounds, and nothing in it can shoot', () => {
+  // the rig is made quick enough to throw its smoke before the gunship moves
   let b = fight();
+  b = { ...b, units: b.units.map((u) => (u.uid === 'lead' ? { ...u, speed: 500 } : u)) };
   const foe = b.units.find((u) => u.side === 'enemy')!;
   const gunship = unit(b, 'gunship').uid;
   b = resolveRound(b, { lead: { type: 'smoke', target: gunship }, [gunship]: { type: 'fire', target: foe.uid } }, hit);

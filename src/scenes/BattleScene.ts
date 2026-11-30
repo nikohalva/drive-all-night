@@ -13,8 +13,11 @@ import {
   isAlive,
   living,
   ordersFor,
-  resolveRound,
+  currentUnit,
+  spottedNow,
   startBattle,
+  startRound,
+  takeTurn,
   targetsFor,
   type BattleState,
   type Order,
@@ -34,7 +37,11 @@ const PANEL_Y = H - 88;
 const COLUMN_X = { player: { front: 250, back: 140 }, enemy: { front: 400, back: 510 } } as const;
 const ROW_STEP = 50;
 const CENTRE_Y = 150;
-const ROUND_PAUSE_MS = 650;
+/** How long a turn is left on screen, and the pause before a raider moves. */
+const TURN_PAUSE_MS = 450;
+const ENEMY_PAUSE_MS = 350;
+/** Entries of the turn order shown at once. */
+const ORDER_ROWS = 8;
 const RESULT_MS = 1600;
 
 const ORDER_LABEL: Record<OrderType, string> = {
@@ -58,16 +65,15 @@ export interface BattleData {
 
 type Phase = 'order' | 'target' | 'resolving' | 'over';
 
-/** Tactical turn-based fight: give every vehicle an order, then the round plays out. */
+/** Tactical turn-based fight: everyone acts in speed order, yours and theirs mixed. */
 export class BattleScene extends Phaser.Scene {
   private enemies0: Pirate[] = [];
   private allies0: Pirate[] = [];
   private allyClan?: string;
   private battle!: BattleState;
   private rng = makeRng(1);
-  private orders: Record<string, Order> = {};
-  /** Index into the living player units of the vehicle being given an order. */
-  private active = 0;
+  /** Q was pressed: your remaining vehicles this round act on their own. */
+  private autoRound = false;
   private menu = 0;
   private targetIndex = 0;
   private phase: Phase = 'order';
@@ -88,9 +94,8 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     this.rng = makeRng(randomSeed());
-    this.battle = startBattle(getState(), this.enemies0, this.allies0, this.allyClan);
-    this.orders = {};
-    this.active = 0;
+    this.battle = startRound(startBattle(getState(), this.enemies0, this.allies0, this.allyClan), this.rng);
+    this.autoRound = false;
     this.menu = 0;
     this.phase = 'order';
     this.resultLines = [];
@@ -105,6 +110,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(0, 0, 'battle-ui').setOrigin(0, 0).setDepth(20);
 
     this.bindKeys();
+    this.next();
   }
 
   update(): void {
@@ -173,13 +179,14 @@ export class BattleScene extends Phaser.Scene {
     this.events.once('shutdown', () => kb.removeAllListeners());
   }
 
-  /** Your own vehicles waiting for orders (allied riders fight on their own). */
+  /** Your own vehicles (allied riders fight on their own). */
   private mine(): Unit[] {
     return living(this.battle, 'player').filter((u) => !u.ally);
   }
 
+  /** The vehicle waiting for your order, if it is your turn. */
   private activeUnit(): Unit | undefined {
-    return this.mine()[this.active];
+    return this.phase === 'order' || this.phase === 'target' ? currentUnit(this.battle) : undefined;
   }
 
   private menuItems(): OrderType[] {
@@ -192,10 +199,7 @@ export class BattleScene extends Phaser.Scene {
     const u = this.activeUnit();
     const type = this.menuItems()[this.menu];
     if (!u) return [];
-    if (type === 'fire') {
-      const spotted = this.mine().some((m) => m.role === 'scout' && this.orders[m.uid]?.type === 'spot');
-      return targetsFor(this.battle, u, spotted);
-    }
+    if (type === 'fire') return targetsFor(this.battle, u, spottedNow(this.battle));
     if (type === 'guard') return this.mine().filter((m) => m.uid !== u.uid);
     if (type === 'repair' || type === 'kit' || type === 'smoke') return this.mine();
     return [];
@@ -212,8 +216,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private confirm(): void {
-    const u = this.activeUnit();
-    if (!u) return;
+    if (!this.activeUnit()) return;
     if (this.phase === 'order') {
       const type = this.menuItems()[this.menu];
       if (type === 'fire' || type === 'guard' || type === 'repair' || type === 'kit' || type === 'smoke') {
@@ -225,54 +228,46 @@ export class BattleScene extends Phaser.Scene {
         this.phase = 'target';
         return;
       }
-      this.setOrder(u, { type } as Order);
+      this.act({ type } as Order);
     } else if (this.phase === 'target') {
       const type = this.menuItems()[this.menu] as 'fire' | 'guard' | 'repair' | 'kit' | 'smoke';
       const target = this.targetChoices()[this.targetIndex];
-      if (target) this.setOrder(u, { type, target: target.uid });
+      if (target) this.act({ type, target: target.uid });
     }
   }
 
   private back(): void {
-    if (this.phase === 'target') {
-      this.phase = 'order';
-    } else if (this.phase === 'order' && this.active > 0) {
-      this.active--;
-      const u = this.activeUnit();
-      if (u) delete this.orders[u.uid];
-      this.menu = 0;
-    }
+    if (this.phase === 'target') this.phase = 'order';
   }
 
-  private setOrder(u: Unit, order: Order): void {
-    this.orders[u.uid] = order;
-    this.phase = 'order';
+  /** Q: sensible orders for this vehicle and the rest of yours until the round ends. */
+  private autoRest(): void {
+    const u = this.activeUnit();
+    if (!u) return;
+    this.autoRound = true;
+    this.act(autoOrders(this.battle)[u.uid]);
+  }
+
+  /** Whose turn is it? Wait for your order, or let them (or the auto pilot) move. */
+  private next(): void {
+    const u = currentUnit(this.battle);
+    if (!u) return;
     this.menu = 0;
-    if (order.type === 'flee') {
-      this.resolve();
+    if (u.side === 'player' && !u.ally && !this.autoRound) {
+      this.phase = 'order';
       return;
     }
-    this.active++;
-    if (this.active >= this.mine().length) this.resolve();
+    this.phase = 'resolving';
+    this.time.delayedCall(ENEMY_PAUSE_MS, () =>
+      this.act(u.side === 'player' ? autoOrders(this.battle)[u.uid] : undefined),
+    );
   }
 
-  /** Q: sensible orders for everyone still waiting, then fight. */
-  private autoRest(): void {
-    if (this.phase !== 'order' && this.phase !== 'target') return;
-    const auto = autoOrders(this.battle);
-    for (const u of this.mine()) if (!this.orders[u.uid]) this.orders[u.uid] = auto[u.uid];
-    this.resolve();
-  }
-
-  private resolve(): void {
+  private act(order: Order | undefined): void {
     const before = this.battle;
-    const auto = autoOrders(before);
-    for (const u of living(before, 'player')) if (u.ally) this.orders[u.uid] = auto[u.uid];
-    this.battle = resolveRound(before, this.orders, this.rng);
+    this.battle = takeTurn(before, order, this.rng);
     this.feedback(before, this.battle);
-    this.orders = {};
-    this.active = 0;
-    this.menu = 0;
+    if (this.battle.round !== before.round) this.autoRound = false;
     const flight = shotsDuration(this.battle.shots.length);
     playShots(this, this.battle.shots, (uid) => {
       const u = this.battle.units.find((x) => x.uid === uid);
@@ -284,9 +279,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.phase = 'resolving';
-    this.time.delayedCall(Math.max(ROUND_PAUSE_MS, flight), () => {
-      if (this.phase === 'resolving') this.phase = 'order';
-    });
+    this.time.delayedCall(Math.max(TURN_PAUSE_MS, flight), () => this.next());
   }
 
   private feedback(before: BattleState, after: BattleState): void {
@@ -374,8 +367,6 @@ export class BattleScene extends Phaser.Scene {
   private redraw(): void {
     const sig = JSON.stringify({
       b: this.battle,
-      o: this.orders,
-      a: this.active,
       m: this.menu,
       t: this.targetIndex,
       p: this.phase,
@@ -399,7 +390,8 @@ export class BattleScene extends Phaser.Scene {
 
   private drawUi(ctx: CanvasRenderingContext2D): void {
     const b = this.battle;
-    const active = this.phase === 'order' || this.phase === 'target' ? this.activeUnit() : undefined;
+    const active = this.activeUnit();
+    const mover = this.phase === 'over' ? undefined : currentUnit(b);
     const target = this.phase === 'target' ? this.targetChoices()[this.targetIndex] : undefined;
 
     this.text(ctx, 'BACK', COLUMN_X.player.back - 8, 76, '#7a6a9a');
@@ -418,10 +410,10 @@ export class BattleScene extends Phaser.Scene {
       ctx.fillRect(p.x - 16, p.y + 25, 32, 3);
       ctx.fillStyle = u.side === 'player' ? PAL.pink : PAL.pirate;
       ctx.fillRect(p.x - 16, p.y + 25, Math.round(32 * Math.max(0, u.hp / u.maxHp)), 3);
-      const order = this.orders[u.uid];
-      if (order) this.text(ctx, ORDER_LABEL[order.type].split(' ')[0], p.x - 12, p.y - 26, PAL.amber);
-      if (active && u.uid === active.uid) {
-        ctx.strokeStyle = PAL.cyan;
+      const stance = u.guarding ? 'GUARD' : u.stance?.toUpperCase();
+      if (stance && alive) this.text(ctx, stance, p.x - 12, p.y - 26, PAL.amber);
+      if (mover && u.uid === mover.uid) {
+        ctx.strokeStyle = mover.side === 'player' ? PAL.cyan : PAL.pirate;
         ctx.strokeRect(p.x - 26.5, p.y - 20.5, 53, 52);
       }
       if (target && u.uid === target.uid) {
@@ -481,17 +473,19 @@ export class BattleScene extends Phaser.Scene {
       const help =
         this.phase === 'target'
           ? 'LEFT/RIGHT: PICK TARGET   ENTER: CONFIRM   ESC: BACK'
-          : 'UP/DOWN: ORDER   ENTER: CHOOSE   ESC: BACK   Q: AUTO FOR THE REST';
+          : 'UP/DOWN: ORDER   ENTER: CHOOSE   Q: AUTO UNTIL THE ROUND ENDS';
       this.text(ctx, help, 10, H - 9, '#7a6a9a');
     }
 
-    // who still needs orders
-    this.text(ctx, 'CARAVAN', 330, PANEL_Y + 7, PAL.cyan);
-    this.mine().forEach((u, i) => {
-      const o = this.orders[u.uid];
+    // the turn order from now on, running into the next round
+    this.text(ctx, 'TURN ORDER', 330, PANEL_Y + 7, PAL.cyan);
+    const alive = (uid: string): Unit | undefined => b.units.find((u) => u.uid === uid && isAlive(u));
+    const coming = [...b.queue.slice(b.turn), ...b.queue.slice(0, b.turn)].flatMap((uid) => alive(uid) ?? []);
+    coming.slice(0, ORDER_ROWS).forEach((u, i) => {
       const name = u.role === 'lead' ? 'YOUR RIG' : u.name;
-      const line = `${name.padEnd(16, ' ')} ${o ? ORDER_LABEL[o.type].split(' ')[0] : '...'}`;
-      this.text(ctx, line, 330, PANEL_Y + 19 + i * 9, o ? PAL.amber : active?.uid === u.uid ? PAL.white : '#8a7aaa');
+      const color = u.side === 'enemy' ? PAL.pirate : u.ally ? PAL.cyan : PAL.white;
+      const now = i === 0 && this.phase !== 'over';
+      this.text(ctx, `${now ? '>' : ' '} ${name}`, i < 4 ? 330 : 480, PANEL_Y + 19 + (i % 4) * 9, now ? PAL.amber : color);
     });
 
     if (this.resultLines.length) {
