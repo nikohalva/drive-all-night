@@ -137,7 +137,7 @@ export class BaronScene extends Phaser.Scene {
         break;
       case 'TRADE': {
         const part = baronStock(this.mine)[this.cursor];
-        if (part) this.apply(buyFromBaron(s, id, part), `BOUGHT ${PARTS[part].name.toUpperCase()} (FIT IT IN A CITY GARAGE)`);
+        if (part) this.apply(buyFromBaron(s, id, part), `BOUGHT ${PARTS[part].name.toUpperCase()} (FIT IT IN A REPAIR SHOP)`);
         break;
       }
       case 'ALLIANCE':

@@ -44,7 +44,8 @@ export type Order =
   | { type: 'spot' }
   | { type: 'brace' }
   | { type: 'move' }
-  | { type: 'kit' }
+  /** On itself unless a target is named. */
+  | { type: 'kit'; target?: string }
   | { type: 'flee' };
 
 export interface BattleState {
@@ -170,10 +171,8 @@ export function ordersFor(b: BattleState, u: Unit): OrderType[] {
   if (u.role === 'medic') out.push('repair');
   if (u.role === 'scout') out.push('spot');
   out.push('brace', 'move');
-  if (u.role === 'lead') {
-    if (b.repairKits > 0) out.push('kit');
-    out.push('flee');
-  }
+  if (b.repairKits > 0 && !u.ally) out.push('kit');
+  if (u.role === 'lead') out.push('flee');
   return out;
 }
 
@@ -270,13 +269,20 @@ export function resolveRound(b: BattleState, orders: Record<string, Order>, rng:
         log(`${u.name} patches ${ally.name} (+${Math.round(ally.hp - before)}).`);
         break;
       }
-      case 'kit':
-        if (u.role === 'lead' && state.repairKits > 0) {
-          state.repairKits -= 1;
-          u.hp = Math.min(u.maxHp, u.hp + REPAIR_KIT.heal);
-          log('You patch the hull.');
+      case 'kit': {
+        const patient = byUid(o.target ?? u.uid);
+        if (u.ally || !patient || patient.side !== 'player' || !isAlive(patient)) break;
+        if (state.repairKits <= 0) {
+          log('No repair kits left.');
+          break;
         }
+        state.repairKits -= 1;
+        const was = patient.hp;
+        patient.hp = Math.min(patient.maxHp, patient.hp + REPAIR_KIT.heal);
+        const whose = patient.role === 'lead' ? 'your rig' : patient.name;
+        log(`A repair kit patches ${whose} (+${Math.round(patient.hp - was)}).`);
         break;
+      }
       case 'move':
         u.row = u.row === 'front' ? 'back' : 'front';
         log(`${u.name} moves to the ${u.row} row.`);

@@ -41,7 +41,7 @@ import type { Escort } from '../sim/caravan';
 
 const W = VIEW.W;
 const H = VIEW.H;
-const TABS = ['SHOP', 'FIT', 'CARAVAN', 'CREW', 'GARAGE', 'BANK', 'SHUTTLE', 'SERVICES', 'SAVE', 'LEAVE'] as const;
+const TABS = ['SHOP', 'REPAIR SHOP', 'CARAVAN', 'CREW', 'GARAGE', 'BANK', 'SHUTTLE', 'SAVE', 'LEAVE'] as const;
 
 /** A spare part offered for sale on the SELL tab. */
 type SpareEntry = { part: string; from: PartSource };
@@ -59,11 +59,12 @@ type GarageEntry =
 
 /** What a row on the CARAVAN tab does. */
 type CaravanEntry =
-  | { kind: 'repair' }
   | { kind: 'own'; id: number }
   | { kind: 'buy'; escort: EscortKind; tier: Tier };
 type Tab = (typeof TABS)[number];
 const VISIBLE_ROWS = 20;
+/** Repairs and fuel head the REPAIR SHOP list. */
+const SERVICE_ROWS = 3;
 const ROW_H = 11;
 const LIST_Y = 52;
 const LIST_X = 6;
@@ -248,6 +249,35 @@ export class CityScene extends Phaser.Scene {
     this.scene.stop();
   }
 
+  /** Repair your rig, repair the caravan, refuel. */
+  private service(s: GameState, row: number): void {
+    if (row === 0) this.apply(payInCity(s, (p) => repairFull(p, this.city)), 'HULL REPAIRED');
+    else if (row === 1) this.apply(payInCity(s, (p) => repairEscorts(p, this.city)), 'CARAVAN REPAIRED');
+    else this.apply(payInCity(s, (p) => refuelFull(p, this.city)), 'TANK REFUELLED');
+  }
+
+  private serviceRows(s: GameState): Row[] {
+    const stats = vehicleStats(s.vehicle);
+    const rig = Math.max(0, Math.ceil((stats.maxHp - s.vehicle.hp) * this.city.repairPrice));
+    const caravan = Math.ceil(
+      s.caravan.reduce((n, e) => n + Math.max(0, escortStats(e).hp - e.hp), 0) * this.city.repairPrice,
+    );
+    const fuel = Math.max(0, Math.ceil((caravanStats(s).tankCap - s.vehicle.fuel) * this.city.fuelPrice));
+    const row = (text: string, cost: number, color: string, detail: string): Row => ({
+      section: 'REPAIRS AND FUEL',
+      text,
+      right: `${cost} CR`,
+      color,
+      dim: cost <= 0,
+      detail,
+    });
+    return [
+      row('REPAIR YOUR RIG', rig, PAL.pink, `HULL ${Math.ceil(s.vehicle.hp)}/${stats.maxHp}. PARTIAL REPAIR IF SHORT ON CREDITS`),
+      row('REPAIR THE CARAVAN', caravan, PAL.pink, 'WRECKED VEHICLES ROLL AGAIN ONCE REPAIRED'),
+      row('REFUEL', fuel, PAL.amber, `FUEL ${s.vehicle.fuel.toFixed(0)}/${caravanStats(s).tankCap}. PARTICLE X IS FUEL`),
+    ];
+  }
+
   /** Sell a spare from the shop list: the first Enter asks, the second sells. */
   private sellSpare(s: GameState, cursor: number, index: number): void {
     const spare = this.spares(s)[index];
@@ -428,7 +458,6 @@ export class CityScene extends Phaser.Scene {
 
   private caravanEntries(s: GameState): CaravanEntry[] {
     const entries: CaravanEntry[] = [];
-    if (s.caravan.some((e) => e.hp < escortStats(e).hp)) entries.push({ kind: 'repair' });
     for (const e of s.caravan) entries.push({ kind: 'own', id: e.id });
     for (const escort of this.city.escortStock) {
       for (const tier of [1, 2, 3] as Tier[]) entries.push({ kind: 'buy', escort, tier });
@@ -439,9 +468,7 @@ export class CityScene extends Phaser.Scene {
   private chooseCaravan(s: GameState, cursor: number): void {
     const entry = this.caravanEntries(s)[cursor];
     if (!entry) return;
-    if (entry.kind === 'repair') {
-      this.apply(payInCity(s, (p) => repairEscorts(p, this.city)), 'ESCORTS REPAIRED');
-    } else if (entry.kind === 'own') {
+    if (entry.kind === 'own') {
       const e = s.caravan.find((x) => x.id === entry.id);
       if (!e) return;
       if (this.pendingSell !== e.id) {
@@ -488,8 +515,12 @@ export class CityScene extends Phaser.Scene {
         if (this.apply(result, bought)) this.afterPurchase();
         break;
       }
-      case 'FIT': {
-        const row = this.fitRowsAll(s)[cursor];
+      case 'REPAIR SHOP': {
+        if (cursor < SERVICE_ROWS) {
+          this.service(s, cursor);
+          break;
+        }
+        const row = this.fitRowsAll(s)[cursor - SERVICE_ROWS];
         if (!row) break; // the last rows only list parked vehicles
         if (row.target !== 'rig') {
           if (row.type === 'option') {
@@ -528,18 +559,17 @@ export class CityScene extends Phaser.Scene {
           this.apply(payInCity(s, payWages), 'WAGES PAID');
           break;
         }
-        const recruit = recruitPool(s, this.city)[cursor - 2];
+        if (cursor === 2) {
+          this.apply(payInCity(s, treatCrew), 'CREW PATCHED UP');
+          break;
+        }
+        const recruit = recruitPool(s, this.city)[cursor - 3];
         if (recruit) this.apply(payInCity(s, (p) => hireCrew(p, this.city, recruit.key)), `${recruit.name} SIGNS ON`);
         break;
       }
       case 'SHUTTLE':
         this.takeShuttle(s, cursor);
         return;
-      case 'SERVICES':
-        if (cursor === 2) this.apply(payInCity(s, treatCrew), 'CREW PATCHED UP');
-        else if (cursor === 0) this.apply(payInCity(s, (p) => repairFull(p, this.city)), 'HULL REPAIRED');
-        else this.apply(payInCity(s, (p) => refuelFull(p, this.city)), 'TANK REFUELLED');
-        break;
       case 'SAVE':
         if (saveGame(getState())) this.say('GAME SAVED');
         else this.say('COULD NOT SAVE', false);
@@ -551,9 +581,9 @@ export class CityScene extends Phaser.Scene {
   }
 
   private unfit(): void {
-    if (this.locked || this.current() !== 'FIT') return;
+    if (this.locked || this.current() !== 'REPAIR SHOP') return;
     const s = getState();
-    const row = this.fitRowsAll(s)[this.cursors[this.tab]];
+    const row = this.fitRowsAll(s)[this.cursors[this.tab] - SERVICE_ROWS];
     if (!row) return;
     const result =
       row.target === 'rig'
@@ -610,8 +640,8 @@ export class CityScene extends Phaser.Scene {
           color: PAL.cyanPale,
           detail: `ENTER TWICE TO SELL${s.debt > 0 ? '. DEBT IS PAID FIRST' : ''}`,
         }))];
-      case 'FIT':
-        return this.fitList(s);
+      case 'REPAIR SHOP':
+        return [...this.serviceRows(s), ...this.fitList(s)];
       case 'GARAGE':
         return this.garageEntries(s).map((entry) => this.garageRow(s, entry));
       case 'BANK': {
@@ -626,15 +656,6 @@ export class CityScene extends Phaser.Scene {
       case 'CARAVAN': {
         const cap = CARAVAN_CAP[s.vehicle.hullId];
         return this.caravanEntries(s).map((entry): Row => {
-          if (entry.kind === 'repair') {
-            const missing = s.caravan.reduce((n, e) => n + Math.max(0, escortStats(e).hp - e.hp), 0);
-            return {
-              text: 'REPAIR ESCORTS',
-              right: `${Math.ceil(missing * this.city.repairPrice)} CR`,
-              color: PAL.pink,
-              detail: 'WRECKED ESCORTS ROLL AGAIN ONCE REPAIRED',
-            };
-          }
           if (entry.kind === 'own') {
             const e = s.caravan.find((x) => x.id === entry.id);
             const def = e ? escortStats(e) : undefined;
@@ -682,6 +703,13 @@ export class CityScene extends Phaser.Scene {
             dim: wagesDue(s) <= 0 || funds(s) <= 0,
             detail: 'LEAVE UNPAID: NO BONUS. TWICE IN A ROW: THEY QUIT',
           },
+          {
+            text: 'TREAT CREW',
+            right: `${treatmentCost(s)} CR`,
+            color: PAL.cyanPale,
+            dim: treatmentCost(s) <= 0 || funds(s) < treatmentCost(s),
+            detail: 'CITY DOCTORS BRING EVERYONE BACK TO FULL HEALTH',
+          },
           ...recruitPool(s, this.city).map((r) => ({
             text: `HIRE ${r.name}  ${SKILL_NAME[r.skill]} ${ROLE_NAME[r.role]}`,
             right: `${r.price} CR`,
@@ -698,34 +726,6 @@ export class CityScene extends Phaser.Scene {
           dim: funds(s) < trip.fare,
           detail: 'THE WHOLE CARAVAN, NO RAIDERS. ENTER TWICE',
         }));
-      case 'SERVICES': {
-        const stats = vehicleStats(s.vehicle);
-        const repairCost = Math.ceil((stats.maxHp - s.vehicle.hp) * this.city.repairPrice);
-        const fuelCost = Math.ceil((caravanStats(s).tankCap - s.vehicle.fuel) * this.city.fuelPrice);
-        return [
-          {
-            text: 'REPAIR HULL',
-            right: `${Math.max(0, repairCost)} CR`,
-            color: PAL.pink,
-            dim: repairCost <= 0,
-            detail: `HULL ${Math.ceil(s.vehicle.hp)}/${stats.maxHp}. PARTIAL REPAIR IF SHORT ON CREDITS`,
-          },
-          {
-            text: 'REFUEL TANK',
-            right: `${Math.max(0, fuelCost)} CR`,
-            color: PAL.amber,
-            dim: fuelCost <= 0,
-            detail: `FUEL ${s.vehicle.fuel.toFixed(0)}/${caravanStats(s).tankCap}. PARTICLE X IS FUEL`,
-          },
-          {
-            text: 'TREAT CREW',
-            right: `${treatmentCost(s)} CR`,
-            color: PAL.cyanPale,
-            dim: treatmentCost(s) <= 0,
-            detail: 'CITY DOCTORS BRING EVERYONE BACK TO FULL HEALTH',
-          },
-        ];
-      }
       case 'SAVE':
         return [{ text: 'SAVE GAME', color: PAL.cyan, detail: 'ONE SAVE SLOT, KEPT IN THIS BROWSER' }];
       case 'LEAVE':
@@ -884,7 +884,7 @@ export class CityScene extends Phaser.Scene {
     lines.slice(0, 9).forEach((line, i) => this.text(ctx, line, SIDE_X + 6, LIST_Y + 160 + i * 9, i < 5 ? PAL.white : PAL.amber));
 
     // the face of the recruit being considered covers the rig
-    const face = this.current() === 'CREW' && cursor > 1 ? recruitPool(s, this.city)[cursor - 2] : undefined;
+    const face = this.current() === 'CREW' && cursor > 2 ? recruitPool(s, this.city)[cursor - 3] : undefined;
     this.rig.setVisible(!face);
     if (face) {
       const size = PORTRAIT * 5;

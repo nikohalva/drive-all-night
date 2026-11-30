@@ -589,7 +589,10 @@ export class DriveScene extends Phaser.Scene {
     this.frozen = true;
     this.k = { ...this.k, vx: 0, vy: 0 };
     this.pirates.clear();
-    this.scene.launch('baron', { mineId: this.dockMine });
+    // an allied hall first offers repairs and a healer, as a city does
+    const s = getState();
+    const mine = mineById(s.seed, this.dockMine ?? '');
+    this.scene.launch(mine && relation(s, mine).allied ? 'arrival' : 'baron', { mineId: this.dockMine });
   }
 
   /** Down into an abandoned mine; the clock only moves if you choose to wait. */

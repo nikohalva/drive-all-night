@@ -6,7 +6,8 @@ import { PAY_PERIOD, ROLE_EFFECT, ROLE_NAME, SKILL_NAME, TRAITS } from '../confi
 import { escortStats } from '../sim/escort-stats';
 import { VIEW } from '../config/view';
 import { getState, setState } from '../game/session';
-import { assignCrew, crewAt, dismissCrew, isFit, reassignCrew, seatCandidate, seatsAt, wageOf, wagesDue, xpShare, type CrewMember, type Post } from '../sim/crew';
+import { payInCity } from '../sim/bank';
+import { assignCrew, crewAt, dismissCrew, isFit, reassignCrew, seatCandidate, seatsAt, treatCrew, treatmentCost, wageOf, wagesDue, xpShare, type CrewMember, type Post } from '../sim/crew';
 import type { GameState } from '../sim/game-state';
 
 const W = VIEW.W;
@@ -58,6 +59,7 @@ export class CrewScene extends Phaser.Scene {
     for (const key of ['ENTER', 'SPACE']) kb?.on(`keydown-${key}`, () => this.reassign());
     for (const key of ['C', 'ESC']) kb?.on(`keydown-${key}`, () => this.close());
     kb?.on('keydown-X', () => this.dismiss());
+    kb?.on('keydown-T', () => this.treat());
     kb?.on('keydown-R', () => this.unseat());
     this.events.once('shutdown', () => kb?.removeAllListeners());
     this.render();
@@ -161,6 +163,21 @@ export class CrewScene extends Phaser.Scene {
     this.render();
   }
 
+  /** City doctors, from the roster. On the road there is nobody to ask. */
+  private treat(): void {
+    this.pending = null;
+    if (this.from !== 'city') {
+      this.message = 'THE WOUNDED CAN ONLY BE TREATED IN A CITY OR AN ALLIED MINE';
+    } else {
+      const s = getState();
+      const cost = treatmentCost(s);
+      const r = payInCity(s, treatCrew);
+      if (r.ok) setState(r.state);
+      this.message = r.ok ? `CREW PATCHED UP FOR ${cost} CR` : cost > 0 ? 'NOT ENOUGH CREDITS' : 'NOBODY IS HURT';
+    }
+    this.render();
+  }
+
   private dismiss(): void {
     const m = this.selected();
     if (!m) return;
@@ -197,7 +214,7 @@ export class CrewScene extends Phaser.Scene {
 
     text('CREW', 8, 8, PAL.pink, 2);
     if (wagesDue(s) > 0) text(`WAGES DUE ${wagesDue(s)} CR - PAY IN A CITY`, 8, H - 22, PAL.amber);
-    text('UP/DOWN: PICK  ENTER: MOVE/FILL  R: OFF VEHICLE  X: FIRE  C: CLOSE', 60, 11, '#8a7aaa');
+    text('UP/DOWN: PICK  ENTER: MOVE/FILL  R: OFF VEHICLE  X: FIRE  T: TREAT  C: CLOSE', 60, 11, '#8a7aaa');
 
     const rows = this.rows(s);
     const chosen = this.people(rows)[this.cursor];
