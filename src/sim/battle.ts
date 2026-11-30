@@ -451,7 +451,7 @@ export function battleLoot(enemies: Pirate[], rng: Rng): { credits: number; carg
   let cargo = 0;
   for (const e of enemies) {
     credits += 30 * e.level + Math.floor(rng() * 20 * e.level);
-    cargo += 8 * e.level;
+    cargo += 4 * e.level;
   }
   return { credits, cargo };
 }

@@ -13,6 +13,10 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.22.1-alpha (2026-11-30)
+
+- Beaten raiders leave half as much Particle X: 4 per level instead of 8
+
 ### 0.22.0-alpha (2026-11-30)
 
 - Battles run in speed order, yours and theirs mixed. You give each vehicle its order when its turn comes.
