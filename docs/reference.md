@@ -86,7 +86,9 @@ Parts add to the built-in gear:
 | Tank | tank +20 / 40 / 70 |
 | Radar | the full radar range |
 
-Selling an escort sells its fitted parts with it, at the spare-part price.
+### Selling vehicles
+
+Any caravan vehicle (**CARAVAN** tab) or parked vehicle (**GARAGE** tab) can be sold. The sale screen lists the parts on it with their value and lets you sell them too, or keep them: kept parts go to your stash in this city's garage, or the one in Dusk Citadel if you have none here. A bought escort fetches half its price; an old rig half its hull price (250 for a Scout). Debt is paid first. Crew from a sold vehicle move to the reserve.
 
 ### Selling spare parts
 

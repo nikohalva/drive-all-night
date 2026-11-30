@@ -18,6 +18,7 @@ A new feature raises the middle number, a fix or small addition the last one.
 - One night baron mine is now a stronghold: always hostile and closed to you. Ally every other mine, then attack it and take it.
 - It is marked apart on the map
 - Fights leave much less Particle X: 2 per enemy level, at most 20
+- Sell caravan and parked vehicles, choosing whether their parts are sold or kept
 
 ### 0.22.1-alpha (2026-11-30)
 
