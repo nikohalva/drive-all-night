@@ -159,7 +159,7 @@ test('unarmed escorts cannot fire; everyone can brace and move', () => {
   expect(ordersFor(b2, role(b2, 'guardian'))).toEqual(['fire', 'guard', 'brace', 'move', 'kit']);
   expect(ordersFor(b2, role(b2, 'scout'))).toEqual(['fire', 'spot', 'brace', 'move', 'kit']);
   expect(ordersFor(b2, lead(b2))).toEqual(['fire', 'brace', 'move', 'kit', 'flee']);
-  expect(ordersFor(b2, role(b2, 'collector'))).toEqual(['brace', 'move']);
+  expect(ordersFor(b2, role(b2, 'collector'))).toEqual(['brace', 'move', 'kit']);
 });
 
 test('moving swaps a vehicle between the rows', () => {
