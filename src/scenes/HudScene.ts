@@ -44,6 +44,7 @@ interface HudData {
   blink: boolean;
   nearMine: string | null;
   mineSealed: boolean;
+  nearStronghold: string | null;
   nearWreck: boolean;
   nearVacant: boolean;
   turboWait: number;
@@ -113,6 +114,7 @@ export class HudScene extends Phaser.Scene {
       blink: Math.floor(time / 300) % 2 === 0,
       nearMine: ui.nearMine,
       mineSealed: ui.mineSealed,
+      nearStronghold: ui.nearStronghold,
       nearWreck: ui.nearWreck,
       nearVacant: ui.nearVacant,
       turboWait: Math.ceil(ui.turboWait),
@@ -240,6 +242,7 @@ export class HudScene extends Phaser.Scene {
     if (d.broken) prompts.push('BROKEN DOWN  H: CALL FOR HELP');
     if (d.nearDock) prompts.push(`E: DOCK AT ${d.dockName ?? 'CITY'}`);
     if (d.nearMine) prompts.push(`E: ENTER THE MINE OF ${d.nearMine}`);
+    if (d.nearStronghold) prompts.push(`E: THE STRONGHOLD OF ${d.nearStronghold}`);
     if (d.mineSealed) prompts.push('THE MINE IS SEALED UNTIL NIGHT');
     if (d.nearVacant) prompts.push('E: SHELTER IN THE VACANT MINE');
     if (d.nearWreck) prompts.push('E: SEARCH THE WRECK');

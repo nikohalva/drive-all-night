@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.22.1-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.23.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -292,7 +292,7 @@ Deposit and withdraw in any city (all or 500 at a time). Mines are not part of t
 
 ## Salvage
 
-- A won fight pays credits and Particle X: 4 X per level of each beaten enemy, as far as your hold takes it.
+- A won fight pays credits and Particle X: 2 X per level of each beaten enemy, at most 20 per fight, as far as your hold takes it.
 
 - Each beaten enemy: 25% chance of a spare part (tier 2; sometimes tier 3 from level 8).
 - Each won fight: 6% plus 0.5% per enemy level to capture a vehicle (MK1, or MK2 from level 8). It arrives with 30% hull and no crew.
@@ -366,6 +366,15 @@ Twelve mines, open only at night. A baron's temper sets the starting standing an
 - Raiders on the road give up after 12 seconds unless they are within a few lengths of you, or at once if you get far enough ahead.
 - **Turbo (X):** 60% more top speed for 3 seconds, for 3 fuel. Ready again 20 seconds after you lit it.
 - **Flee** in battle: your rig's order, 10-90% chance, better with speed and scouts.
+
+## The stronghold
+
+One of the twelve night baron mines (a different one in each world) will never deal with you: it stays hostile, takes no tribute or alliance, and its gate does not open. Its war parties hunt near it.
+
+- **Finding it:** it is announced when your caravan first sees it, drawn as a red cross in a box on the map, and listed first under Places.
+- **Attacking:** swear an alliance with all **11** other mines, then go to its gate at night and press **E**. Vacant mines do not count.
+- **The fight:** a Baron Champion, two War Crawlers and a Siege Mortar, with two allied clan riders beside you. Losing costs what you carry, like any fight.
+- **Winning:** the mine is yours. It counts as an ally: rest, save, repairs and treatment on arrival, and riders in nearby fights.
 
 ## Enemies and rescue
 

@@ -175,9 +175,9 @@ test('a decided fight ignores further rounds', () => {
 });
 
 test('loot scales with level', () => {
-  expect(battleLoot(makePirateGroup(hit, 1, true), hit)).toEqual({ credits: 30, cargo: 4 });
+  expect(battleLoot(makePirateGroup(hit, 1, true), hit)).toEqual({ credits: 30, cargo: 2 });
   const two: Pirate[] = makePirateGroup(hit, 6, false);
-  expect(battleLoot(two, hit)).toEqual({ credits: 2 * 30 * 6, cargo: 2 * 4 * 6 });
+  expect(battleLoot(two, hit)).toEqual({ credits: 2 * 30 * 6, cargo: 20 }); // capped
 });
 
 test('results write hull back to the lead and every escort', () => {

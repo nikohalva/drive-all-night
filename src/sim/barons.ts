@@ -122,7 +122,28 @@ export const mineById = (seed: number, id: string): Mine | undefined => mineSite
 
 export const initialStanding = (t: Temper): number => (t === 'warlike' ? -40 : t === 'wary' ? 0 : 20);
 
+/** The one mine that will never deal with you. It has to be taken. */
+export const strongholdId = (seed: number): string => `mine-${Math.floor(hash2(seed + 704, 0, 0) * MINE_COUNT)}`;
+export const isStronghold = (seed: number, id: string): boolean => id === strongholdId(seed);
+export const isCaptured = (s: GameState, id: string): boolean => !!s.captured?.includes(id);
+const unyielding = (s: GameState, id: string): boolean => isStronghold(s.seed, id) && !isCaptured(s, id);
+
+/** Mines, other than the stronghold, sworn to you. */
+export const allyCount = (s: GameState): number =>
+  mineSites(s.seed).filter((m) => !isStronghold(s.seed, m.id) && relation(s, m).allied).length;
+
+/** Whether the stronghold can be attacked: every other mine is your ally. */
+export const siegeReady = (s: GameState): boolean =>
+  !isCaptured(s, strongholdId(s.seed)) && allyCount(s) === MINE_COUNT - 1;
+
+export const captureStronghold = (s: GameState): GameState => ({
+  ...s,
+  captured: [...(s.captured ?? []), strongholdId(s.seed)],
+});
+
 export function relation(s: GameState, m: Mine): Relation {
+  if (isCaptured(s, m.id)) return { standing: 100, allied: true };
+  if (unyielding(s, m.id)) return { standing: -100, allied: false };
   const r = s.barons[m.id];
   return { standing: r?.standing ?? initialStanding(m.temper), allied: r?.allied ?? false };
 }
@@ -177,17 +198,20 @@ export function adjustStanding(s: GameState, mineId: string, delta: number): Gam
 const fail = (reason: 'credits' | 'nothing' | 'refused' | 'slot'): TxResult => ({ ok: false, reason });
 
 export function tributeX(s: GameState, mineId: string): TxResult {
+  if (unyielding(s, mineId)) return fail('refused');
   if (s.vehicle.cargo < TRIBUTE_X) return fail('nothing');
   const paid = { ...s, vehicle: { ...s.vehicle, cargo: s.vehicle.cargo - TRIBUTE_X } };
   return { ok: true, state: adjustStanding(paid, mineId, TRIBUTE_X_GAIN) };
 }
 
 export function tributeCredits(s: GameState, mineId: string): TxResult {
+  if (unyielding(s, mineId)) return fail('refused');
   if (s.credits < TRIBUTE_CREDITS) return fail('credits');
   return { ok: true, state: adjustStanding({ ...s, credits: s.credits - TRIBUTE_CREDITS }, mineId, TRIBUTE_CREDITS_GAIN) };
 }
 
 export function swearAlliance(s: GameState, mineId: string): TxResult {
+  if (unyielding(s, mineId)) return fail('refused');
   const m = mineById(s.seed, mineId);
   if (!m) return fail('nothing');
   const r = relation(s, m);
