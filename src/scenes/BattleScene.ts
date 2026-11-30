@@ -151,7 +151,9 @@ export class BattleScene extends Phaser.Scene {
   private positionOf(u: Unit): { x: number; y: number } {
     const rowMates = this.battle.units.filter((x) => x.side === u.side && x.row === u.row);
     const i = rowMates.findIndex((x) => x.uid === u.uid);
-    return { x: COLUMN_X[u.side][u.row], y: Math.round(CENTRE_Y + (i - (rowMates.length - 1) / 2) * ROW_STEP) };
+    // a crowded row closes up so it stays between the headings and the order panel
+    const step = Math.min(ROW_STEP, 160 / Math.max(1, rowMates.length - 1));
+    return { x: COLUMN_X[u.side][u.row], y: Math.round(CENTRE_Y + (i - (rowMates.length - 1) / 2) * step) };
   }
 
   private layoutSprites(): void {

@@ -10,6 +10,7 @@ import {
   discoverMines,
   isMineOpen,
   mineSites,
+  isStronghold,
   relation,
   statusOf,
   swearAlliance,
@@ -19,6 +20,9 @@ import {
 import { newGame, type GameState } from '../src/sim/game-state';
 import { isPassable, terrainAt } from '../src/sim/terrain';
 import { sunsetY, wrapAlong } from '../src/sim/world';
+
+/** Mines that will deal with you: every one but the stronghold. */
+const ordinary = (seed: number) => mineSites(seed).filter((m) => !isStronghold(seed, m.id));
 
 function ok(r: { ok: boolean; state?: GameState }): GameState {
   if (!r.ok || !r.state) throw new Error('expected an ok transaction');
@@ -50,7 +54,7 @@ test('twelve mines, deterministic per world, off the city lanes and on open grou
 
 test('standing starts from the baron temper and maps to a status', () => {
   const s = newGame(7);
-  for (const m of mineSites(7)) {
+  for (const m of ordinary(7)) {
     const r = relation(s, m);
     expect(r.standing).toBe(m.temper === 'warlike' ? -40 : m.temper === 'wary' ? 0 : 20);
     expect(r.allied).toBe(false);
@@ -63,7 +67,7 @@ test('standing starts from the baron temper and maps to a status', () => {
 });
 
 test('a mine is open only while it is in darkness', () => {
-  const m = mineSites(7)[0];
+  const m = ordinary(7)[0];
   // sunset 200 px ahead of the mine: the mine is in the sunset band
   const tNight = wrapAlong(-(m.y - 200)) / BALANCE.SUN_SPEED;
   // sunset 200 px behind the mine: the mine is in the scorching day
@@ -75,7 +79,7 @@ test('a mine is open only while it is in darkness', () => {
 
 test('mines are discovered once within sight, and only once', () => {
   const s = newGame(7);
-  const m = mineSites(7)[3];
+  const m = ordinary(7)[3];
   expect(discoverMines(s, m.x + 2000, m.y, 700)).toEqual([]);
   expect(discoverMines(s, m.x + 600, m.y, 700)).toEqual([m.id]);
   expect(discoverMines({ ...s, known: [m.id] }, m.x, m.y, 700)).toEqual([]);
@@ -83,7 +87,7 @@ test('mines are discovered once within sight, and only once', () => {
 });
 
 test('tribute raises standing: Particle X or credits', () => {
-  const m = mineSites(7)[0];
+  const m = ordinary(7)[0];
   const base = newGame(7);
   const s0 = { ...base, credits: 1000, vehicle: { ...base.vehicle, cargo: 25 } };
   const before = relation(s0, m).standing;
@@ -98,13 +102,13 @@ test('tribute raises standing: Particle X or credits', () => {
 });
 
 test('standing is clamped between -100 and 100', () => {
-  const m = mineSites(7)[0];
+  const m = ordinary(7)[0];
   expect(relation(adjustStanding(newGame(7), m.id, 999), m).standing).toBe(100);
   expect(relation(adjustStanding(newGame(7), m.id, -999), m).standing).toBe(-100);
 });
 
 test('an alliance needs a friendly baron and a 500 CR oath-gift', () => {
-  const m = mineSites(7)[0];
+  const m = ordinary(7)[0];
   const s0 = { ...newGame(7), credits: 1000 };
   const set = (s: GameState, value: number) => adjustStanding(s, m.id, value - relation(s, m).standing);
   expect(swearAlliance(set(s0, 10), m.id)).toEqual({ ok: false, reason: 'refused' });
@@ -117,7 +121,7 @@ test('an alliance needs a friendly baron and a 500 CR oath-gift', () => {
 });
 
 test('barons trade only with those they do not mistrust, cheaper for friends', () => {
-  const m = mineSites(7)[0];
+  const m = ordinary(7)[0];
   const stock = baronStock(m);
   expect(stock.length).toBeGreaterThan(2);
   const part = stock[0];

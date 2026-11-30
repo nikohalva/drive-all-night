@@ -7,7 +7,7 @@ import { VIEW } from '../config/view';
 import { getState } from '../game/session';
 import { allWrecks } from '../sim/desert';
 import { vacantSites } from '../sim/shelter';
-import { STANDING_COLOR, mineSites, relation, statusOf } from '../sim/barons';
+import { STANDING_COLOR, isCaptured, isStronghold, mineSites, relation, statusOf } from '../sim/barons';
 import { planetTimeLabel } from '../sim/clock';
 import { mapWindow, placeLabel, toMap, type MapArea, type MapWindow, type MapZoom } from '../sim/map';
 import { isPassable, terrainAt } from '../sim/terrain';
@@ -24,7 +24,7 @@ export interface MapMarker {
   x: number;
   y: number;
   color: string;
-  shape: 'city' | 'mine';
+  shape: 'city' | 'mine' | 'stronghold';
 }
 
 /** Full-screen world map. M or Esc closes it; Z switches between local and whole-night zoom. */
@@ -68,13 +68,17 @@ export class MapScene extends Phaser.Scene {
     }));
     const mines = mineSites(s.seed)
       .filter((m) => s.known.includes(m.id))
-      .map((m) => ({
-        name: m.baron,
-        x: m.x,
-        y: m.y,
-        color: STANDING_COLOR[statusOf(relation(s, m))],
-        shape: 'mine' as const,
-      }));
+      .map((m): MapMarker => {
+        const hold = isStronghold(s.seed, m.id);
+        const taken = isCaptured(s, m.id);
+        return {
+          name: taken ? 'YOUR MINE' : hold ? `STRONGHOLD: ${m.baron}` : m.baron,
+          x: m.x,
+          y: m.y,
+          color: STANDING_COLOR[statusOf(relation(s, m))],
+          shape: hold ? 'stronghold' : 'mine',
+        };
+      });
     const vacant = vacantSites(s.seed)
       .filter((v) => s.known.includes(v.id))
       .map((v) => ({ name: 'VACANT', x: v.x, y: v.y, color: '#c8b8e8', shape: 'mine' as const }));
@@ -101,12 +105,22 @@ export class MapScene extends Phaser.Scene {
       if (m.shape === 'city') {
         ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 1, 5, 3);
         ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 2, 3, 5);
+      } else if (m.shape === 'stronghold') {
+        // a big cross in a box, unlike anything else on the map
+        const cx = Math.round(p.x);
+        const cy = Math.round(p.y);
+        for (let i = -4; i <= 4; i++) {
+          ctx.fillRect(cx + i, cy + i, 2, 1);
+          ctx.fillRect(cx - i, cy + i, 2, 1);
+        }
+        ctx.strokeStyle = m.color;
+        ctx.strokeRect(cx - 6.5, cy - 6.5, 14, 14);
       } else {
         ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 5, 5);
         ctx.fillStyle = '#07030c';
         ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, 3, 3);
       }
-      drawText(ctx, m.name, Math.round(p.x) + 6, Math.round(p.y) - 2, m.color);
+      drawText(ctx, m.name, Math.round(p.x) + (m.shape === 'stronghold' ? 10 : 6), Math.round(p.y) - 2, m.color);
     }
 
     // wrecks you have spotted and not yet searched: small amber crosses, no names
@@ -185,9 +199,14 @@ export class MapScene extends Phaser.Scene {
     text('PLACES', 66, PAL.amber);
     const places = this.markers()
       .map((m) => ({ m, d: nearestCopy(m.y, s.player.y) - s.player.y }))
-      .sort((a, b) => Math.abs(a.d) - Math.abs(b.d));
+      // the stronghold heads the list, then the nearest places
+      .sort((a, b) => Number(b.m.shape === 'stronghold') - Number(a.m.shape === 'stronghold') || Math.abs(a.d) - Math.abs(b.d));
     places.slice(0, 16).forEach(({ m }, i) => {
       const label = placeLabel(s.player.y, m.y);
+      if (m.shape === 'stronghold') {
+        ctx.fillStyle = 'rgba(255,48,48,0.22)';
+        ctx.fillRect(x - 3, 77 + i * 10, W - x - 4, 10);
+      }
       drawText(ctx, m.name, x, 80 + i * 10, m.color);
       drawText(ctx, label, W - textWidth(label) - 10, 80 + i * 10, '#c8b8e8');
     });

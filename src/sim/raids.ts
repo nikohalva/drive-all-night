@@ -72,6 +72,25 @@ export function makeBaronParty(_rng: Rng, level: number, temper: Temper): Pirate
   return party;
 }
 
+/** What holds the stronghold. */
+export function makeGarrison(): Pirate[] {
+  const unit = (
+    name: string,
+    role: Pirate['role'],
+    row: 'front' | 'back',
+    hp: number,
+    damage: number,
+    armor: number,
+    speed: number,
+  ): Pirate => ({ name, role, row, level: 12, longRange: row === 'back', hp, maxHp: hp, damage, accuracy: 0.7, armor, speed });
+  return [
+    unit('BARON CHAMPION', 'champion', 'front', 240, 34, 6, 80),
+    unit('WAR CRAWLER', 'crawler', 'front', 140, 24, 5, 70),
+    unit('WAR CRAWLER', 'crawler', 'back', 140, 24, 5, 70),
+    unit('SIEGE MORTAR', 'mortar', 'back', 90, 28, 1, 55),
+  ];
+}
+
 /** An allied clan rider who fights beside the caravan. */
 export function makeClanRider(level: number): Pirate {
   const L = Math.max(2, level);

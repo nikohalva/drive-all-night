@@ -42,6 +42,9 @@ import {
   MINE_ENTRY_RADIUS,
   MINE_HUNT_RADIUS,
   adjustStanding,
+  captureStronghold,
+  isCaptured,
+  isStronghold,
   discoverMines,
   isMineOpen,
   mineById,
@@ -57,6 +60,7 @@ import {
   isCaravanWeak,
   makeBaronParty,
   makeClanRider,
+  makeGarrison,
   makeRobberGroup,
   robberChancePerSecond,
 } from '../sim/raids';
@@ -121,6 +125,8 @@ export class DriveScene extends Phaser.Scene {
   private dockMine: string | null = null;
   /** The raid currently being fought, so standings can change afterwards. */
   private currentRaid: RaidGroup | null = null;
+  /** The fight in progress is the attack on the stronghold. */
+  private besieging = false;
   private raidTimer = 0;
   private raidRng: Rng = makeRng(1);
 
@@ -173,6 +179,7 @@ export class DriveScene extends Phaser.Scene {
     this.raidRng = makeRng(randomSeed());
     this.raidTimer = 0;
     this.currentRaid = null;
+    this.besieging = false;
     this.lighting = new Lighting(this);
     this.pirates = new PiratesMap(this, makeRng(randomSeed()));
     this.grace = new Grace();
@@ -185,6 +192,8 @@ export class DriveScene extends Phaser.Scene {
         return Math.hypot(c.x - s.player.x, c.y - s.player.y) < 3000;
       },
     });
+    this.events.off('siege-done');
+    this.events.on('siege-done', this.onSiege, this);
     this.events.off('battle-done');
     this.events.on('battle-done', this.onBattleDone, this);
     this.events.off('city-done');
@@ -324,7 +333,9 @@ export class DriveScene extends Phaser.Scene {
       sound.play('find');
       const m = mineById(now.seed, found[0]);
       if (m) {
-        ui.toast = `FOUND A MINE: ${m.baron} OF THE ${m.clan}`;
+        ui.toast = isStronghold(now.seed, m.id)
+          ? `FOUND THE STRONGHOLD OF ${m.baron}!`
+          : `FOUND A MINE: ${m.baron} OF THE ${m.clan}`;
         ui.toastUntil = time + 5000;
       }
     }
@@ -353,7 +364,9 @@ export class DriveScene extends Phaser.Scene {
     const atMine = entrance <= MINE_ENTRY_RADIUS && !ui.nearDock;
     const mineOpen = atMine && isMineOpen(near.mine, tNew);
     this.dockMine = mineOpen ? near.mine.id : null;
-    ui.nearMine = mineOpen ? near.mine.baron : null;
+    const atGate = mineOpen && isStronghold(prev.seed, near.mine.id) && !isCaptured(getState(), near.mine.id);
+    ui.nearStronghold = atGate ? near.mine.baron : null;
+    ui.nearMine = mineOpen && !atGate ? near.mine.baron : null;
     ui.mineSealed = atMine && !mineOpen;
     const shaft = vacantSites(prev.seed).find(
       (v) => Math.hypot(v.x - nk.x, nearestCopy(v.y + 24, nk.y) - nk.y) <= MINE_ENTRY_RADIUS,
@@ -579,7 +592,25 @@ export class DriveScene extends Phaser.Scene {
       const near = Math.abs(y - s.player.y) < 1200;
       img.setVisible(near);
       if (near) img.setPosition(m.x, y).setTexture(ensureMineTexture(this, isMineOpen(m, t)));
+      if (isStronghold(s.seed, m.id) && !isCaptured(s, m.id)) img.setTint(0xff7070);
+      else img.clearTint();
     }
+  }
+
+  /** Back from the stronghold's gate: attack it, or drive on. */
+  private onSiege(attack: boolean): void {
+    if (!attack) {
+      this.grace.start();
+      this.frozen = false;
+      return;
+    }
+    this.currentRaid = null;
+    this.besieging = true;
+    this.scene.launch('battle', {
+      enemies: makeGarrison(),
+      allies: [makeClanRider(10), makeClanRider(10)],
+      allyClan: 'ALLIED CLANS',
+    });
   }
 
   /** Visit a night baron's hall; the clock stops while you are inside. */
@@ -591,6 +622,10 @@ export class DriveScene extends Phaser.Scene {
     // an allied hall first offers repairs and a healer, as a city does
     const s = getState();
     const mine = mineById(s.seed, this.dockMine ?? '');
+    if (mine && isStronghold(s.seed, mine.id) && !isCaptured(s, mine.id)) {
+      this.scene.launch('siege');
+      return;
+    }
     this.scene.launch(mine && relation(s, mine).allied ? 'arrival' : 'baron', { mineId: this.dockMine });
   }
 
@@ -649,6 +684,12 @@ export class DriveScene extends Phaser.Scene {
   private onBattleDone(outcome?: string): void {
     const raid = this.currentRaid;
     this.currentRaid = null;
+    if (this.besieging && outcome === 'won') {
+      setState(captureStronghold(getState()));
+      ui.toast = 'THE STRONGHOLD IS YOURS';
+      ui.toastUntil = this.game.loop.time + 6000;
+    }
+    this.besieging = false;
     if (raid && outcome === 'won') {
       let s = getState();
       if (raid.faction === 'baron' && raid.mineId) {

@@ -4,7 +4,7 @@ import { deposit, funds, payInCity, withdraw } from '../src/sim/bank';
 import { applyBattleResult, startBattle, type BattleState } from '../src/sim/battle';
 import { buyEscort } from '../src/sim/caravan';
 import { buyPart, repairFull, unfitPart } from '../src/sim/economy';
-import { mineSites, tributeCredits } from '../src/sim/barons';
+import { isStronghold, mineSites, tributeCredits } from '../src/sim/barons';
 import { buyGarage, hasGarage, parkEscort, rentGarage, storePart, takeEscort, takePart } from '../src/sim/garage';
 import { newGame, type GameState } from '../src/sim/game-state';
 import { makePirateGroup } from '../src/sim/pirates';
@@ -44,7 +44,7 @@ test('in a city you pay with what you carry first, then from the bank', () => {
 
 test('mines are outside the bank: only the credits you carry count', () => {
   const s = { ...newGame(1), credits: 0, bank: 5000 };
-  expect(tributeCredits(s, mineSites(1)[0].id)).toEqual({ ok: false, reason: 'credits' });
+  expect(tributeCredits(s, mineSites(1).find((m) => !isStronghold(1, m.id))!.id)).toEqual({ ok: false, reason: 'credits' });
 });
 
 test('losing a fight costs the cargo and the credits you carry, not what is banked', () => {

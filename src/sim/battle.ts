@@ -451,9 +451,10 @@ export function battleLoot(enemies: Pirate[], rng: Rng): { credits: number; carg
   let cargo = 0;
   for (const e of enemies) {
     credits += 30 * e.level + Math.floor(rng() * 20 * e.level);
-    cargo += 4 * e.level;
+    cargo += 2 * e.level;
   }
-  return { credits, cargo };
+  // raiders do not haul much: a fight is no way to fill the hold
+  return { credits, cargo: Math.min(20, cargo) };
 }
 
 /** Fold a finished battle back into the game: hull for the lead and every escort, kits, loot. */

@@ -9,7 +9,7 @@ import { VIEW } from '../config/view';
 import { getState, setState } from '../game/session';
 import { arrivalSteps, type ArrivalStep } from '../sim/arrival';
 import { funds, payInCity } from '../sim/bank';
-import { mineById } from '../sim/barons';
+import { isCaptured, mineById } from '../sim/barons';
 import { isFit, payWages, treatCrew, treatmentCost, wagesDue } from '../sim/crew';
 import { sellCargo, type TxResult } from '../sim/economy';
 import type { GameState } from '../sim/game-state';
@@ -154,7 +154,7 @@ export class ArrivalScene extends Phaser.Scene {
 
     const mine = this.mineId ? mineById(s.seed, this.mineId) : undefined;
     if (mine) {
-      centred(`WELCOME, ALLY OF THE ${mine.clan}`, 30, '#c050ff', 3);
+      centred(isCaptured(s, mine.id) ? 'WELCOME TO YOUR MINE' : `WELCOME, ALLY OF THE ${mine.clan}`, 30, '#c050ff', 3);
       centred(`CREDITS ${Math.floor(s.credits)}`, 62, PAL.amber);
     } else {
       centred(`WELCOME TO ${this.city.name}`, 30, this.city.color, 3);

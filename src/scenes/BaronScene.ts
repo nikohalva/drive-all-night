@@ -11,6 +11,7 @@ import {
   baronPrice,
   baronStock,
   buyFromBaron,
+  isCaptured,
   mineById,
   relation,
   statusOf,
@@ -303,7 +304,7 @@ export class BaronScene extends Phaser.Scene {
     const status = statusOf(relation(s, this.mine));
     ctx.fillStyle = 'rgba(7,3,12,0.85)';
     ctx.fillRect(0, 0, W, 24);
-    this.text(ctx, `HALL OF ${this.mine.baron}`, 6, 5, '#c050ff', 2);
+    this.text(ctx, isCaptured(s, this.mine.id) ? 'YOUR MINE' : `HALL OF ${this.mine.baron}`, 6, 5, '#c050ff', 2);
     const cr = `CR ${Math.floor(s.credits)}`;
     this.text(ctx, cr, W - textWidth(cr) * 2 - 8, 5, PAL.amber, 2);
     this.text(ctx, status, W - textWidth(status) - 8, 16, STANDING_COLOR[status]);

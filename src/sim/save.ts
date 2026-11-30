@@ -53,6 +53,7 @@ function looksLikeGameState(x: unknown): x is GameState {
   if (!Array.isArray(x.known) || !x.known.every((id) => typeof id === 'string')) return false;
   if (!isNum(x.nextEscortId) || !Array.isArray(x.caravan)) return false;
   if (!isObj(x.barons)) return false;
+  if (x.captured !== undefined && !(Array.isArray(x.captured) && x.captured.every((id) => typeof id === 'string'))) return false;
   for (const r of Object.values(x.barons)) {
     if (!isObj(r) || !isNum(r.standing) || typeof r.allied !== 'boolean') return false;
   }

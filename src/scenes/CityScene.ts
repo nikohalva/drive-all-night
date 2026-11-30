@@ -8,7 +8,7 @@ import { PAY_PERIOD, ROLE_EFFECT, ROLE_NAME, SKILL_NAME, TRAITS, WAGE } from '..
 import { BANK_STEP, HOME_GARAGE, GARAGE_PRICE, GARAGE_RENT, GARAGE_VEHICLES, RENT_SECONDS, SPARE_SLOTS } from '../config/holdings';
 import { PARTS } from '../config/catalog';
 import { asOnePurse, deposit, funds, payInCity, withdraw } from '../sim/bank';
-import { buyGarage, garageAt, hasGarage, parkEscort, rentGarage, storePart, takeEscort, takePart, driveRig, sellStored } from '../sim/garage';
+import { buyGarage, garageAt, hasGarage, parkEscort, rentGarage, storePart, takeEscort, takePart, driveRig } from '../sim/garage';
 import { crewAt, hireCrew, isCrewed, payWages, recruitPool, settlePayday, treatCrew, treatmentCost, wagesDue } from '../sim/crew';
 import { PAL } from '../art/palette';
 import { rigSignature } from '../art/painters';
@@ -37,7 +37,7 @@ import { cityPos, nearestCopy } from '../sim/world';
 import type { HullId } from '../config/catalog';
 import { CARAVAN_CAP, ESCORT_ROLE, escortDef, type EscortKind, type Tier } from '../config/escorts';
 import { cityPrice } from '../config/cities';
-import { buyEscort, caravanStats, repairEscorts, sellEscort } from '../sim/caravan';
+import { buyEscort, caravanStats, repairEscorts } from '../sim/caravan';
 import type { Escort } from '../sim/caravan';
 
 const W = VIEW.W;
@@ -105,8 +105,6 @@ export class CityScene extends Phaser.Scene {
   private rig!: Phaser.GameObjects.Image;
   private rigSig = '';
   private city: CityDef = CITY_BY_ID[START_CITY];
-  /** Escort id waiting for a second Enter to confirm its sale. */
-  private pendingSell: number | null = null;
   /** Spare part row waiting for a second Enter to confirm its sale. */
   private pendingPart: number | null = null;
 
@@ -120,7 +118,6 @@ export class CityScene extends Phaser.Scene {
 
   create(): void {
     this.tab = 0;
-    this.pendingSell = null;
     this.pendingPart = null;
     this.cursors = TABS.map(() => 0);
     this.locked = false;
@@ -142,7 +139,8 @@ export class CityScene extends Phaser.Scene {
 
     this.bindKeys();
     this.events.off('crew-done');
-    this.events.on('crew-done', () => {
+    this.events.on('crew-done', (message?: string) => {
+      if (message) this.say(message);
       // the Esc that closed the roster also reaches this scene; stay locked until it has passed
       this.time.delayedCall(250, () => {
         this.locked = false;
@@ -188,14 +186,12 @@ export class CityScene extends Phaser.Scene {
 
   private moveTab(step: number): void {
     if (this.locked) return;
-    this.pendingSell = null;
     this.pendingPart = null;
     this.tab = (this.tab + step + TABS.length) % TABS.length;
   }
 
   private moveRow(step: number): void {
     if (this.locked) return;
-    this.pendingSell = null;
     this.pendingPart = null;
     const n = this.rows().length;
     if (n === 0) return;
@@ -277,6 +273,12 @@ export class CityScene extends Phaser.Scene {
       row('REPAIR THE CARAVAN', caravan, PAL.pink, 'WRECKED VEHICLES ROLL AGAIN ONCE REPAIRED'),
       row('REFUEL', fuel, PAL.amber, `FUEL ${s.vehicle.fuel.toFixed(0)}/${caravanStats(s).tankCap}. PARTICLE X IS FUEL`),
     ];
+  }
+
+  /** The dialog asks what to do with the parts; this screen waits behind it. */
+  private openSale(id: number, from: 'caravan' | 'garage'): void {
+    this.locked = true;
+    this.scene.launch('sell', { cityId: this.city.id, id, from });
   }
 
   /** Sell a spare from the shop list: the first Enter asks, the second sells. */
@@ -375,7 +377,7 @@ export class CityScene extends Phaser.Scene {
     for (const v of g.vehicles) {
       if (v.rig) entries.push({ kind: 'switch', id: v.id });
       entries.push({ kind: 'drive', id: v.id });
-      if (v.rig) entries.push({ kind: 'sell-rig', id: v.id });
+      entries.push({ kind: 'sell-rig', id: v.id });
     }
     for (const part of s.vehicle.owned) entries.push({ kind: 'store', part });
     for (const e of s.caravan) entries.push({ kind: 'park', id: e.id });
@@ -412,7 +414,7 @@ export class CityScene extends Phaser.Scene {
       return { text: `DRIVE ${name}  ${hp}`, color: PAL.pink, detail: 'MAKE IT YOUR RIG AGAIN. THE ONE YOU DRIVE IS PARKED HERE' };
     }
     if (entry.kind === 'sell-rig') {
-      return { text: `SELL ${name}`, right: `+${e ? vehicleResale(e) : 0} CR`, color: PAL.red, detail: 'SOLD WITH ITS PARTS. ENTER TWICE' };
+      return { text: `SELL ${name}`, right: `UP TO ${e ? vehicleResale(e) : 0} CR`, color: PAL.red, detail: 'YOU CHOOSE WHETHER ITS PARTS ARE SOLD TOO' };
     }
     return entry.kind === 'drive'
       ? { text: `${e?.rig ? 'ADD TO CARAVAN' : 'TAKE OUT'} ${name}  ${hp}`, color: PAL.cyanPale, detail: holds }
@@ -446,13 +448,7 @@ export class CityScene extends Phaser.Scene {
         this.apply(driveRig(s, id, entry.id), 'YOU TAKE THE WHEEL');
         break;
       case 'sell-rig':
-        if (this.pendingSell !== entry.id) {
-          this.pendingSell = entry.id;
-          this.say('PRESS ENTER AGAIN TO SELL THE RIG', false);
-          break;
-        }
-        this.pendingSell = null;
-        this.apply(sellStored(s, id, entry.id), 'RIG SOLD');
+        this.openSale(entry.id, 'garage');
         break;
     }
   }
@@ -472,17 +468,12 @@ export class CityScene extends Phaser.Scene {
     if (entry.kind === 'own') {
       const e = s.caravan.find((x) => x.id === entry.id);
       if (!e) return;
-      if (this.pendingSell !== e.id) {
-        this.pendingSell = e.id;
-        this.say(`PRESS ENTER AGAIN TO SELL ${escortStats(e).name}`, false);
-        return;
-      }
-      this.apply(sellEscort(s, e.id), `SOLD ${escortStats(e).name}`);
+      this.openSale(e.id, 'caravan');
+      return;
     } else {
       const def = escortDef(entry.escort, entry.tier);
       this.apply(payInCity(s, (p) => buyEscort(p, entry.escort, entry.tier, this.city)), `${def.name} JOINS THE CARAVAN`);
     }
-    this.pendingSell = null;
   }
 
   private choose(): void {
@@ -666,7 +657,7 @@ export class CityScene extends Phaser.Scene {
             const wrecked = e.hp <= 0;
             return {
               text: `${def.name}  ${wrecked ? 'WRECKED' : `HP ${Math.ceil(e.hp)}/${def.hp}`}`,
-              right: `SELL +${vehicleResale(e)}`,
+              right: `SELL UP TO ${vehicleResale(e)}`,
               color: wrecked ? PAL.red : PAL.cyanPale,
               detail: e.kind === 'rig' ? 'YOUR OLD RIG' : `YOURS. ${ESCORT_ROLE[e.kind]}`,
             };

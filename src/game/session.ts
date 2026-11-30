@@ -39,6 +39,8 @@ export interface UiInfo {
   nearMine: string | null;
   /** At a mine entrance that is sealed for the day. */
   mineSealed: boolean;
+  /** Baron name when at the stronghold's gate. */
+  nearStronghold: string | null;
   /** Beside a wreck that has not been searched. */
   nearWreck: boolean;
   /** Beside the entrance of a vacant mine. */
@@ -52,4 +54,4 @@ export interface UiInfo {
   toastUntil: number;
 }
 
-export const ui: UiInfo = { nearDock: false, dockName: null, scorching: false, broken: false, fuelHint: false, message: null, nearMine: null, mineSealed: false, nearWreck: false, nearVacant: false, turboWait: 0, blips: [], toast: null, toastUntil: 0 };
+export const ui: UiInfo = { nearDock: false, dockName: null, scorching: false, broken: false, fuelHint: false, message: null, nearMine: null, mineSealed: false, nearStronghold: null, nearWreck: false, nearVacant: false, turboWait: 0, blips: [], toast: null, toastUntil: 0 };

@@ -13,6 +13,13 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.23.0-alpha (2026-11-30)
+
+- One night baron mine is now a stronghold: always hostile and closed to you. Ally every other mine, then attack it and take it.
+- It is marked apart on the map
+- Fights leave much less Particle X: 2 per enemy level, at most 20
+- Sell caravan and parked vehicles, choosing whether their parts are sold or kept
+
 ### 0.22.1-alpha (2026-11-30)
 
 - Beaten raiders leave half as much Particle X: 4 per level instead of 8
