@@ -1,6 +1,6 @@
 # Drive All Night: game reference
 
-Components, upgrades and rules as of **0.19.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
+Components, upgrades and rules as of **0.20.0-alpha**. The numbers live in `src/config/` and `src/sim/`; if they differ from this file, the code is right. Update this file when they change.
 
 ## Opening story
 
@@ -341,6 +341,8 @@ Twelve mines, open only at night. A baron's temper sets the starting standing an
 - No wages build up while sheltering. You can save in a vacant mine.
 
 ## Escaping
+
+- **Radar markers:** raiders within your detection range are bracketed on screen, or shown as an arrow with their distance at the edge. Pirates green, robbers orange, baron war parties purple.
 
 - **Speed zoom:** the view pulls back as you speed up, showing about 40% more in each direction at top speed, and closes in again when you slow.
 

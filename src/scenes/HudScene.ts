@@ -7,6 +7,7 @@ import { VIEW } from '../config/view';
 import { getState, ui } from '../game/session';
 import { planetTimeLabel } from '../sim/clock';
 import { caravanStats } from '../sim/caravan';
+import type { Blip } from '../sim/blips';
 import { isFit } from '../sim/crew';
 import { vehicleStats } from '../sim/vehicle';
 import { CITIES } from '../config/cities';
@@ -15,6 +16,7 @@ import { behindSunset, cityPositions, secondsUntilDawn, zoneAt } from '../sim/wo
 const W = VIEW.W;
 const H = VIEW.H;
 const BAR_Y = H - 20;
+const BLIP_COLOR = { pirates: PAL.pirate, robbers: '#ff8a3d', baron: '#c050ff' } as const;
 const SEGMENTS = 8;
 const MAP_X = W - 140;
 const MAP_W = 130;
@@ -45,6 +47,7 @@ interface HudData {
   nearWreck: boolean;
   nearVacant: boolean;
   turboWait: number;
+  blips: Blip[];
   toast: string | null;
 }
 
@@ -113,6 +116,14 @@ export class HudScene extends Phaser.Scene {
       nearWreck: ui.nearWreck,
       nearVacant: ui.nearVacant,
       turboWait: Math.ceil(ui.turboWait),
+      // whole pixels and 10 px steps, so the bar is not redrawn for every tiny move
+      blips: ui.blips.map((b) => ({
+        ...b,
+        x: Math.round(b.x),
+        y: Math.round(b.y),
+        angle: Math.round(b.angle * 10) / 10,
+        distance: Math.round(b.distance / 10) * 10,
+      })),
       toast: ui.toast && time < ui.toastUntil ? ui.toast : null,
     };
   }
@@ -136,7 +147,33 @@ export class HudScene extends Phaser.Scene {
     ctx.restore();
   }
 
+  /** Brackets round raiders on screen; arrows with a distance at the edge for the rest. */
+  private drawBlips(ctx: CanvasRenderingContext2D, blips: Blip[]): void {
+    for (const b of blips) {
+      const color = BLIP_COLOR[b.faction];
+      ctx.fillStyle = color;
+      if (b.onScreen) {
+        for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          const cx = b.x + dx * 16;
+          const cy = b.y + dy * 16;
+          ctx.fillRect(dx < 0 ? cx : cx - 4, cy, 5, 1);
+          ctx.fillRect(cx, dy < 0 ? cy : cy - 4, 1, 5);
+        }
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(b.x + Math.cos(b.angle) * 8, b.y + Math.sin(b.angle) * 8);
+      ctx.lineTo(b.x + Math.cos(b.angle + 2.5) * 7, b.y + Math.sin(b.angle + 2.5) * 7);
+      ctx.lineTo(b.x + Math.cos(b.angle - 2.5) * 7, b.y + Math.sin(b.angle - 2.5) * 7);
+      ctx.fill();
+      const label = `${b.distance}`;
+      const lx = Math.min(W - textWidth(label) - 2, Math.max(2, b.x - Math.cos(b.angle) * 16 - textWidth(label) / 2));
+      drawText(ctx, label, Math.round(lx), Math.round(b.y - Math.sin(b.angle) * 14 - 2), color);
+    }
+  }
+
   private draw(ctx: CanvasRenderingContext2D, d: HudData): void {
+    this.drawBlips(ctx, d.blips);
     // bottom bar
     ctx.fillStyle = '#0a0414';
     ctx.fillRect(0, BAR_Y, W, H - BAR_Y);

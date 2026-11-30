@@ -1,3 +1,4 @@
+import type { Blip } from '../sim/blips';
 import { DepletionMap } from '../sim/particles';
 import { newGame, type GameState } from '../sim/game-state';
 import { randomSeed } from '../sim/rng';
@@ -44,9 +45,11 @@ export interface UiInfo {
   nearVacant: boolean;
   /** Seconds until turbo is ready again. */
   turboWait: number;
+  /** Radar markers for the raiders in range. */
+  blips: Blip[];
   /** A short notice at the top of the screen, shown until `toastUntil` (game time, ms). */
   toast: string | null;
   toastUntil: number;
 }
 
-export const ui: UiInfo = { nearDock: false, dockName: null, scorching: false, broken: false, fuelHint: false, message: null, nearMine: null, mineSealed: false, nearWreck: false, nearVacant: false, turboWait: 0, toast: null, toastUntil: 0 };
+export const ui: UiInfo = { nearDock: false, dockName: null, scorching: false, broken: false, fuelHint: false, message: null, nearMine: null, mineSealed: false, nearWreck: false, nearVacant: false, turboWait: 0, blips: [], toast: null, toastUntil: 0 };
