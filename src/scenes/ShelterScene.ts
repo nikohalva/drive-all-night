@@ -5,7 +5,7 @@ import { PAL } from '../art/palette';
 import { VIEW } from '../config/view';
 import { getState, setState } from '../game/session';
 import { planetTimeLabel } from '../sim/clock';
-import { saveGame } from '../sim/save';
+import { saveFailure, saveGame } from '../sim/save';
 import { vacantSites, type Vacant } from '../sim/shelter';
 import { nearestCopy } from '../sim/world';
 import { restRows, restFor } from './rest-rows';
@@ -66,7 +66,7 @@ export class ShelterScene extends Phaser.Scene {
       this.message = restFor(waits[this.cursor]);
       sound.play('find');
     } else if (this.cursor === waits.length) {
-      this.message = saveGame(getState()) ? 'GAME SAVED' : 'COULD NOT SAVE';
+      this.message = saveGame(getState()) ? 'GAME SAVED' : saveFailure(getState());
     } else {
       this.leave();
       return;

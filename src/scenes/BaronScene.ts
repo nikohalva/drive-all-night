@@ -22,7 +22,7 @@ import {
 } from '../sim/barons';
 import type { TxResult } from '../sim/economy';
 import { hash2 } from '../sim/rng';
-import { saveGame } from '../sim/save';
+import { saveFailure, saveGame } from '../sim/save';
 import { nearestCopy } from '../sim/world';
 import { planetTimeLabel } from '../sim/clock';
 import { canRest } from '../sim/shelter';
@@ -158,7 +158,7 @@ export class BaronScene extends Phaser.Scene {
       case 'SAVE':
         if (!relation(s, this.mine).allied) this.message = { text: 'ONLY ALLIES MAY REST IN THIS HALL', good: false };
         else if (saveGame(s)) this.message = { text: 'GAME SAVED', good: true };
-        else this.message = { text: 'COULD NOT SAVE', good: false };
+        else this.message = { text: saveFailure(s), good: false };
         break;
       case 'LEAVE':
         this.leave();
