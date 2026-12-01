@@ -4,12 +4,13 @@ import { drawText, textWidth } from '../art/font';
 import { PAL } from '../art/palette';
 import { VIEW } from '../config/view';
 import { getState } from '../game/session';
-import { allyCount, MINE_COUNT, mineById, siegeReady, strongholdId } from '../sim/barons';
+import { allyCount, mineById, SIEGE_ALLIES, siegeReady, STANDING_COLOR, strongholdId } from '../sim/barons';
+import { clanSides, ridersFor } from '../sim/siege';
 
 const W = VIEW.W;
 const H = VIEW.H;
 
-/** At the stronghold's gate: attack with your allies, if you have all of them, or turn back. */
+/** At the stronghold's gate: see who may side with whom, then attack or turn back. */
 export class SiegeScene extends Phaser.Scene {
   private choice = 0;
   private canvas!: Phaser.Textures.CanvasTexture;
@@ -66,7 +67,20 @@ export class SiegeScene extends Phaser.Scene {
     centred('THE STRONGHOLD', 50, PAL.red, 4);
     centred(`${hold?.baron ?? ''} AND THE ${hold?.clan ?? ''}`, 86, PAL.white, 2);
     centred('THE GATES WILL NOT OPEN TO YOU. IT CAN ONLY BE TAKEN.', 118, '#c8b8e8');
-    centred(`MINES SWORN TO YOU: ${allyCount(s)} / ${MINE_COUNT - 1}`, 140, ready ? PAL.cyan : PAL.amber, 2);
+    const sides = clanSides(s);
+    const allies = allyCount(s);
+    const riders = ridersFor(allies);
+    const doubtful = sides.filter((c) => c.odds > 0);
+    const calm = sides.length - allies - doubtful.length;
+    centred(`CLANS WITH YOU: ${allies}   STAYING OUT: ${calm}   MAY JOIN THE BARON: ${doubtful.length}`, 140, ready ? PAL.cyan : PAL.amber);
+    centred(`RIDERS WHO WILL FIGHT BESIDE YOU: ${riders}`, 152, PAL.cyanPale);
+    // two columns of the ones you cannot count on
+    doubtful.forEach((c, i) => {
+      const line = `${c.mine.baron}  ${c.standing} ${Math.round(c.odds * 100)}%`;
+      const column = doubtful.length > 6 ? (i % 2 === 0 ? -130 : 130) : 0;
+      const row = doubtful.length > 6 ? Math.floor(i / 2) : i;
+      drawText(ctx, line, Math.round(W / 2 + column - textWidth(line) / 2), 170 + row * 10, STANDING_COLOR[c.standing]);
+    });
 
     const option = (index: number, label: string, y: number): void => {
       const selected = this.choice === index;
@@ -77,12 +91,12 @@ export class SiegeScene extends Phaser.Scene {
       centred(selected ? `> ${label} <` : label, y, selected ? PAL.white : '#8a7aaa');
     };
     if (ready) {
-      centred('YOUR ALLIES WILL RIDE WITH YOU. LOSE, AND YOU LOSE WHAT YOU CARRY.', 172, PAL.amber);
-      option(0, 'ATTACK', 200);
-      option(1, 'TURN BACK', 222);
+      centred('LOSE THIS FIGHT AND THE GAME IS OVER.', 240, PAL.amber);
+      option(0, 'ATTACK', 266);
+      option(1, 'TURN BACK', 288);
     } else {
-      centred('SWEAR AN ALLIANCE WITH EVERY OTHER MINE BEFORE YOU TRY.', 172, PAL.amber);
-      option(1, 'TURN BACK', 222);
+      centred(`SWEAR AN ALLIANCE WITH AT LEAST ${SIEGE_ALLIES} MINES BEFORE YOU TRY.`, 240, PAL.amber);
+      option(1, 'TURN BACK', 288);
     }
     centred('UP/DOWN: CHOOSE   ENTER: CONFIRM', H - 16, '#6a5a8a');
     this.canvas.refresh();

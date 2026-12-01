@@ -74,11 +74,13 @@ export function notesAt(mood: Mood, step: number): Note[] {
   return notes;
 }
 
+const GRIM_SLIDES = ['shadow', 'pod', 'overrun', 'ashes', 'grave', 'over'];
+
 /** Which music fits the screens that are up (listed bottom first); null leaves it silent. */
 export function moodFor(scenes: readonly string[], slide?: string): Mood | null {
   if (scenes.includes('battle')) return 'battle';
   if (scenes.some((s) => s === 'city' || s === 'arrival' || s === 'baron' || s === 'shelter' || s === 'victory')) return 'city';
-  if (scenes.includes('intro')) return slide === 'shadow' || slide === 'pod' ? 'danger' : 'story';
+  if (scenes.includes('intro')) return GRIM_SLIDES.includes(slide ?? '') ? 'danger' : 'story';
   if (scenes.includes('drive')) return 'drive';
   return scenes.includes('title') ? 'title' : null;
 }

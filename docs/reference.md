@@ -374,8 +374,13 @@ Twelve mines, open only at night. A baron's temper sets the starting standing an
 One of the twelve night baron mines (a different one in each world) will never deal with you: it stays hostile, takes no tribute or alliance, and its gate does not open. Its war parties hunt near it.
 
 - **Finding it:** it is announced when your caravan first sees it, drawn as a red cross in a box on the map, and listed first under Places.
-- **Attacking:** swear an alliance with all **11** other mines, then go to its gate at night and press **E**. Vacant mines do not count.
-- **The fight:** two waves, with two allied clan riders shooting from your back row. At the gate: two Baron Champions (two shots each), a War Crawler and two Siege Mortars. When they fall the **Baron Ironclad** rolls out, firing four times a turn, with a War Crawler and a Siege Mortar. Nothing is repaired between the waves, so bring a full caravan, repair kits and smoke. Losing costs what you carry, like any fight.
+- **Attacking:** swear an alliance with at least **4** mines, then go to the stronghold's gate at night and press **E**. Vacant mines do not count.
+- **Taking sides:** every clan that is not your ally may ride out for the baron. Friendly clans stay out; a neutral one joins him 15% of the time, a wary one 40%, a hostile one 75%. Each adds a Clan Raider (six at most). The gate screen shows who might, and it is rolled when you press **ATTACK**.
+- **Your riders:** one allied rider for every 3 allies, up to 3, shooting from your back row.
+- **The fight:** two waves. At the gate: a Baron Champion (two shots), a War Crawler and two Siege Mortars. When they fall the **Baron Ironclad** rolls out, firing four times a turn, with a War Crawler and a Siege Mortar. Nothing is repaired between the waves.
+- **Winning:** victory slides, the mine is yours as its new baron, and the game is saved.
+- **Losing:** game over slides, then the title screen. Nothing is saved, so **CONTINUE** returns to your last save. Fleeing is not a defeat. Both sets of slides can also be watched from the title menu.
+
 - **Winning:** the mine is yours. It counts as an ally: rest, save, repairs and treatment on arrival, and riders in nearby fights.
 
 ## Enemies and rescue
@@ -388,4 +393,4 @@ One of the twelve night baron mines (a different one in each world) will never d
 
 ## Test end game scenario
 
-**TEST END GAME SCENARIO** on the title menu starts a ready-made late game: a Juggernaut with the best parts, six MK3 gunships with veteran crews, 100000 credits and every mine but the stronghold allied. You start inside the city that is drawing level with the stronghold. Nothing in this run is saved, so your own game is untouched; if you are destroyed the scenario starts again.
+**TEST END GAME SCENARIO** on the title menu starts a ready-made late game: a Juggernaut with the best parts, six MK3 gunships with veteran crews, 100000 credits, seven clans allied, two wary and two hostile. You start inside the city that is drawing level with the stronghold. Nothing in this run is saved, so your own game is untouched; if you are destroyed the scenario starts again.

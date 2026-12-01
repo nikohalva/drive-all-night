@@ -2,16 +2,19 @@ import Phaser from 'phaser';
 import { paintSlide, PICTURE_H } from '../art/intro';
 import { PAL } from '../art/palette';
 import { ensureLabel } from '../art/textures';
-import { INTRO } from '../config/intro';
+import { DEFEAT_SLIDES, VICTORY_SLIDES } from '../config/ending';
+import { INTRO, type Slide, type SlideArt } from '../config/intro';
 import { VIEW } from '../config/view';
 
 const W = VIEW.W;
 const H = VIEW.H;
 
-/** The opening story. Starts the road ('drive') for a new game, or goes back to the title. */
+const STORIES = { intro: INTRO, victory: VICTORY_SLIDES, defeat: DEFEAT_SLIDES };
+
+/** Story slides: the opening, or how the last fight ended. Then the road or the title. */
 export class IntroScene extends Phaser.Scene {
-  /** Read by the music to match the slide on screen. */
-  page = 0;
+  private page = 0;
+  private slides: readonly Slide[] = INTRO;
   private next: 'drive' | 'title' = 'drive';
   private shown: Phaser.GameObjects.Image[] = [];
 
@@ -19,7 +22,13 @@ export class IntroScene extends Phaser.Scene {
     super('intro');
   }
 
-  init(data: { next?: 'drive' | 'title' }): void {
+  /** Read by the music to match the slide on screen. */
+  get art(): SlideArt | undefined {
+    return this.slides[this.page]?.art;
+  }
+
+  init(data: { next?: 'drive' | 'title'; story?: keyof typeof STORIES }): void {
+    this.slides = STORIES[data.story ?? 'intro'];
     this.next = data.next ?? 'drive';
   }
 
@@ -41,7 +50,7 @@ export class IntroScene extends Phaser.Scene {
 
   private turn(step: number): void {
     const to = this.page + step;
-    if (to >= INTRO.length) {
+    if (to >= this.slides.length) {
       this.finish();
       return;
     }
@@ -56,7 +65,7 @@ export class IntroScene extends Phaser.Scene {
 
   private render(): void {
     for (const img of this.shown) img.destroy();
-    const slide = INTRO[this.page];
+    const slide = this.slides[this.page];
     const key = `intro-${slide.art}`;
     if (!this.textures.exists(key)) this.textures.addCanvas(key, paintSlide(slide.art));
     const label = (text: string, y: number, color: string, scale: number): Phaser.GameObjects.Image =>
@@ -65,7 +74,7 @@ export class IntroScene extends Phaser.Scene {
     this.shown = [
       this.add.image(0, 0, key).setOrigin(0, 0),
       ...slide.lines.map((line, i) => label(line, PICTURE_H + 18 + i * 18, PAL.white, 2)),
-      label(`${this.page + 1}/${INTRO.length}   ENTER: NEXT   LEFT: BACK   ESC: SKIP`, H - 12, '#6a5a8a', 1),
+      label(`${this.page + 1}/${this.slides.length}   ENTER: NEXT   LEFT: BACK   ESC: SKIP`, H - 12, '#6a5a8a', 1),
     ];
     this.cameras.main.fadeIn(250, 7, 3, 12);
   }

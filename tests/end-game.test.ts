@@ -1,7 +1,7 @@
 import { CITIES } from '../src/config/cities';
 import { CARAVAN_CAP } from '../src/config/escorts';
 import { BALANCE } from '../src/config/balance';
-import { allyCount, isMineOpen, mineById, siegeReady, strongholdId } from '../src/sim/barons';
+import { isMineOpen, mineById, siegeReady, strongholdId } from '../src/sim/barons';
 import { crewAt, isCrewed, seatsAt } from '../src/sim/crew';
 import { endGameScenario } from '../src/sim/end-game';
 import { escortStats } from '../src/sim/escort-stats';
@@ -29,9 +29,8 @@ test('a fully kitted juggernaut leads a full fleet of crewed gunships', () => {
   expect(new Set(s.crew.map((m) => m.id)).size).toBe(s.crew.length);
 });
 
-test('every other mine is an ally, so the stronghold can be attacked', () => {
+test('the stronghold can be attacked and is already on your map', () => {
   const s = endGameScenario(1);
-  expect(allyCount(s)).toBe(11);
   expect(siegeReady(s)).toBe(true);
   expect(s.known).toContain(strongholdId(s.seed));
 });

@@ -2,6 +2,8 @@ import { RENDER_SCALE } from '../config/view';
 import { sound } from '../audio/engine';
 import Phaser from 'phaser';
 import { endGameScenario } from '../sim/end-game';
+import { siegeForces } from '../sim/siege';
+import { saveGame } from '../sim/save';
 import { CITY_DOCK_Y, CITY_H, CITY_W, ESCORT_H, rigLayout, rigSignature } from '../art/painters';
 import { ensureCityTexture, ensureCaravanTextures, ensureMineTexture, ensureRigTextures } from '../art/textures';
 import { BALANCE } from '../config/balance';
@@ -61,8 +63,6 @@ import {
   isCaravanWeak,
   makeBaronParty,
   makeClanRider,
-  makeBaronGuard,
-  makeGarrison,
   makeRobberGroup,
   robberChancePerSecond,
 } from '../sim/raids';
@@ -221,7 +221,9 @@ export class DriveScene extends Phaser.Scene {
 
     hooks.onDestroyed = (reason) => this.handleDestroyed(reason);
     if (!this.scene.isActive('hud')) this.scene.launch('hud');
-    // a game can open inside a city instead of on the road
+    // a game can open inside a city instead of on the road. Phaser keeps the data for the next
+    // start, so it is cleared: it must only happen when asked for
+    this.sys.settings.data = {};
     if (data?.dockAt) {
       this.dockCity = data.dockAt;
       this.enterCity();
@@ -613,12 +615,14 @@ export class DriveScene extends Phaser.Scene {
     }
     this.currentRaid = null;
     this.besieging = true;
+    const forces = siegeForces(getState(), makeRng(randomSeed()));
     this.scene.launch('battle', {
-      enemies: makeGarrison(),
-      reserve: makeBaronGuard(),
-      // the riders shoot from behind your line
-      allies: [makeClanRider(10), makeClanRider(10)].map((r) => ({ ...r, row: 'back' as const })),
+      enemies: forces.enemies,
+      reserve: forces.reserve,
+      allies: forces.allies,
       allyClan: 'ALLIED CLANS',
+      finalStand: true,
+      news: forces.backers.length ? `${forces.backers.length} CLANS RIDE WITH THE BARON!` : 'NO CLAN COMES TO THE BARON.',
     });
   }
 
@@ -689,14 +693,28 @@ export class DriveScene extends Phaser.Scene {
     this.frozen = false;
   }
 
+  /** The last fight is decided: tell it, then drive on as baron or go back to the title. */
+  private endTheSiege(won: boolean): void {
+    this.besieging = false;
+    if (won) {
+      setState(captureStronghold(getState()));
+      // a victory like this should not be lost by closing the window
+      saveGame(getState());
+      ui.toast = 'THE STRONGHOLD IS YOURS';
+      ui.toastUntil = this.game.loop.time + 60000;
+    }
+    // a defeat is never saved: CONTINUE goes back to your last save
+    this.scene.stop('hud');
+    this.scene.start('intro', { story: won ? 'victory' : 'defeat', next: won ? 'drive' : 'title' });
+  }
+
   /** The fight is over; give the player breathing room before the next pirates. */
   private onBattleDone(outcome?: string): void {
     const raid = this.currentRaid;
     this.currentRaid = null;
-    if (this.besieging && outcome === 'won') {
-      setState(captureStronghold(getState()));
-      ui.toast = 'THE STRONGHOLD IS YOURS';
-      ui.toastUntil = this.game.loop.time + 6000;
+    if (this.besieging && outcome !== 'fled') {
+      this.endTheSiege(outcome === 'won');
+      return;
     }
     this.besieging = false;
     if (raid && outcome === 'won') {
