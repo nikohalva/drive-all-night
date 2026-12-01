@@ -1,6 +1,5 @@
 import { sound } from './audio/engine';
 import { moodFor } from './audio/score';
-import { INTRO } from './config/intro';
 import { ui } from './game/session';
 import Phaser from 'phaser';
 import { RENDER_SCALE, VIEW } from './config/view';
@@ -54,7 +53,7 @@ const activeScenes = (): string[] => game.scene.getScenes(true).map((s) => s.sce
 game.events.on('poststep', () => {
   const scenes = activeScenes();
   const intro = scenes.includes('intro') ? (game.scene.getScene('intro') as IntroScene) : null;
-  sound.update(moodFor(scenes, intro ? INTRO[intro.page]?.art : undefined));
+  sound.update(moodFor(scenes, intro?.art));
   // the motor is only heard while the road is moving
   const menuUp = scenes.some((s) => MENUS.includes(s));
   if (!scenes.includes('drive') || menuUp) sound.engine(0);

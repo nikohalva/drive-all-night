@@ -132,9 +132,12 @@ const unyielding = (s: GameState, id: string): boolean => isStronghold(s.seed, i
 export const allyCount = (s: GameState): number =>
   mineSites(s.seed).filter((m) => !isStronghold(s.seed, m.id) && relation(s, m).allied).length;
 
-/** Whether the stronghold can be attacked: every other mine is your ally. */
+/** Allies you need before the stronghold can be attacked. */
+export const SIEGE_ALLIES = 4;
+
+/** Whether the stronghold can be attacked. */
 export const siegeReady = (s: GameState): boolean =>
-  !isCaptured(s, strongholdId(s.seed)) && allyCount(s) === MINE_COUNT - 1;
+  !isCaptured(s, strongholdId(s.seed)) && allyCount(s) >= SIEGE_ALLIES;
 
 export const captureStronghold = (s: GameState): GameState => ({
   ...s,

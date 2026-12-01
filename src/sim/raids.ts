@@ -89,13 +89,16 @@ const mortar = (): Pirate => stronghold('SIEGE MORTAR', 'mortar', 'back', 155, 4
 
 /** What meets you at the stronghold's gate. */
 export function makeGarrison(): Pirate[] {
-  return [champion(), champion(), crawler(), mortar(), mortar()];
+  return [champion(), crawler(), mortar(), mortar()];
 }
 
 /** The baron comes out once the gate has fallen: a war rig that fires four times a turn. */
 export function makeBaronGuard(): Pirate[] {
-  return [stronghold('BARON IRONCLAD', 'champion', 'front', 980, 45, 14, 100, 4), crawler(), mortar()];
+  return [stronghold('BARON IRONCLAD', 'champion', 'front', 850, 40, 13, 100, 4), crawler(), mortar()];
 }
+
+/** Sent by a clan that sided with the baron; it shoots from behind his line. */
+export const makeClanRaider = (): Pirate => stronghold('CLAN RAIDER', 'shade', 'back', 130, 28, 4, 75);
 
 /** An allied clan rider who fights beside the caravan. */
 export function makeClanRider(level: number): Pirate {

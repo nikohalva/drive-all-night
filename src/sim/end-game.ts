@@ -48,7 +48,7 @@ function fullCrew(seed: number, fleet: Escort[]): CrewMember[] {
 }
 
 /**
- * Everything but the last fight is done: every other mine is sworn to you, and you start on the
+ * Everything but the last fight is done: most clans are sworn to you, and you start on the
  * dock of the city driving past the stronghold.
  */
 export function endGameScenario(seed: number): GameState {
@@ -69,7 +69,12 @@ export function endGameScenario(seed: number): GameState {
     credits: 100000,
     flags: { ...base.flags, easyStartOver: true, firstRescueUsed: true, won: true, victoryShown: true },
     known: mines.map((m) => m.id),
-    barons: Object.fromEntries(mines.filter((m) => m.id !== hold.id).map((m) => [m.id, { standing: 100, allied: true }])),
+    // seven clans are yours; two are wary of you and two hostile
+    barons: Object.fromEntries(
+      mines
+        .filter((m) => m.id !== hold.id)
+        .map((m, i) => [m.id, i < 7 ? { standing: 100, allied: true } : { standing: i < 9 ? -10 : -40, allied: false }]),
+    ),
     caravan: fleet,
     nextEscortId: fleet.length + 1,
     crew,

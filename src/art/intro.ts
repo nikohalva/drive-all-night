@@ -1,4 +1,4 @@
-/** Pictures for the opening slides, painted in code like the rest of the game. */
+/** Pictures for the story slides, painted in code like the rest of the game. */
 import type { SlideArt } from '../config/intro';
 import { VIEW } from '../config/view';
 import { hash2 } from '../sim/rng';
@@ -96,6 +96,41 @@ function truck(g: Ctx, x: number, y: number, dir: 1 | -1): void {
   rect(g, at(62, 3), y + 8, 3, 4, '#fff3b0');
 }
 
+/** The baron's war rig seen from the side, whole or burnt out. */
+function ironclad(g: Ctx, x: number, y: number, burnt: boolean): void {
+  rect(g, x, y, 190, 54, '#12040c');
+  rect(g, x + 4, y + 4, 182, 8, burnt ? '#2a1420' : '#6a1830');
+  rect(g, x + 150, y - 22, 40, 22, '#12040c');
+  for (let i = 0; i < 4; i++) rect(g, x + 12 + i * 34, y - 12, 44, 7, '#3a2434');
+  for (let i = 0; i < 6; i++) blob(g, x + 18 + i * 31, y + 54, 14, 14, PAL.ink);
+  if (!burnt) {
+    rect(g, x + 172, y - 16, 12, 6, PAL.red);
+    for (let i = 0; i < 4; i++) rect(g, x + 56 + i * 34, y - 11, 6, 5, PAL.amber);
+  }
+}
+
+function fire(g: Ctx, x: number, y: number, size: number): void {
+  for (let i = 0; i < 6; i++) blob(g, x + i * 7 - 18, y - size - i * 16, size - i, size - i, '#3a2a4a55');
+  blob(g, x, y - size / 2, size, size, PAL.SUN[5]);
+  blob(g, x - 3, y - size / 3, size / 2, size / 2, PAL.SUN[2]);
+}
+
+/** The mouth of a mine in the dunes, its lamps lit or dark. */
+function mineGate(g: Ctx, x: number, y: number, lamps: string): void {
+  blob(g, x, y, 130, 80, '#241238');
+  rect(g, x - 34, y - 36, 68, 76, PAL.ink);
+  rect(g, x - 40, y - 42, 80, 7, PAL.steel.base);
+  for (const dx of [-40, 34]) rect(g, x + dx, y - 42, 6, 82, PAL.steel.base);
+  for (const dx of [-56, 50]) rect(g, x + dx, y - 30, 7, 10, lamps);
+}
+
+/** A person standing, as a silhouette. */
+function figure(g: Ctx, x: number, y: number, color: string): void {
+  blob(g, x, y - 34, 6, 7, color);
+  rect(g, x - 8, y - 27, 16, 20, color);
+  for (const dx of [-7, 2]) rect(g, x + dx, y - 7, 5, 12, color);
+}
+
 function paint(art: SlideArt, g: Ctx): void {
   switch (art) {
     case 'ship':
@@ -164,6 +199,75 @@ function paint(art: SlideArt, g: Ctx): void {
       dunes(g, 156);
       truck(g, 330, 206, 1);
       for (let i = 0; i < 60; i += 4) rect(g, 322 - i * 2, 224, 4, 2, PAL.duneMid);
+      break;
+    case 'fallen':
+      stars(g, 76, 130);
+      dunes(g, 156);
+      ironclad(g, 300, 150, true);
+      fire(g, 350, 156, 26);
+      fire(g, 450, 150, 18);
+      truck(g, 60, 206, 1);
+      break;
+    case 'avenged':
+      stars(g, 77, 100);
+      for (let i = 0; i < 14; i++) blob(g, 320, 190, 200 - i * 12, 120 - i * 8, `${PAL.SUN[Math.min(11, i)]}`);
+      dunes(g, 190);
+      truck(g, 190, 214, 1);
+      figure(g, 372, 238, '#12040c');
+      break;
+    case 'throne':
+      stars(g, 78, 120);
+      dunes(g, 170);
+      mineGate(g, 320, 190, PAL.cyan);
+      figure(g, 320, 232, PAL.amber);
+      break;
+    case 'prosper':
+      stars(g, 79, 110);
+      dunes(g, 166);
+      mineGate(g, 320, 184, PAL.amber);
+      for (let i = 0; i < 22; i++) {
+        const x = 40 + i * 27 + hash2(79, i, 5) * 10;
+        if (Math.abs(x - 320) < 80) continue;
+        const h = 16 + hash2(79, i, 6) * 22;
+        rect(g, x, 212 - h, 18, h, PAL.cab.dark);
+        rect(g, x + 6, 218 - h, 6, 5, PAL.amber);
+      }
+      truck(g, 110, 232, 1);
+      break;
+    case 'overrun':
+      stars(g, 80, 130);
+      dunes(g, 156);
+      ironclad(g, 60, 140, false);
+      truck(g, 470, 206, -1);
+      for (let i = 0; i < 5; i++) rect(g, 262 + i * 36, 148 + i * 11, 20, 3, PAL.SUN[2]);
+      fire(g, 450, 206, 20);
+      break;
+    case 'ashes':
+      stars(g, 81, 110);
+      dunes(g, 156);
+      for (const [x, y, s] of [[150, 206, 22], [300, 226, 30], [430, 200, 18], [540, 232, 24]]) {
+        rect(g, x - 30, y, 60, 14, PAL.ink);
+        fire(g, x, y, s);
+      }
+      break;
+    case 'grave':
+      stars(g, 82, 150);
+      dunes(g, 156);
+      // you, fallen, and the one who did it standing over you
+      rect(g, 270, 226, 46, 9, '#8a7aaa');
+      blob(g, 322, 230, 6, 6, '#c8b8e8');
+      figure(g, 372, 232, '#4a1030');
+      rect(g, 378, 207, 22, 3, '#4a1030');
+      ironclad(g, 430, 150, false);
+      break;
+    case 'over':
+      stars(g, 83, 90);
+      // the sun comes up on the wreck
+      for (let i = 0; i < 16; i++) blob(g, 320, 176, 300 - i * 17, 130 - i * 7, '#bcd8ff22');
+      blob(g, 320, 176, 40, 40, '#eaf4ff');
+      dunes(g, 176);
+      rect(g, 290, 214, 60, 16, PAL.ink);
+      blob(g, 300, 232, 7, 7, PAL.ink);
       break;
   }
 }

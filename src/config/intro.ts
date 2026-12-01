@@ -1,5 +1,9 @@
 /** The opening story slides. A stand-in until the first chapter exists. */
-export type SlideArt = 'ship' | 'shadow' | 'pod' | 'fall' | 'found' | 'dawn';
+export type SlideArt =
+  | 'ship' | 'shadow' | 'pod' | 'fall' | 'found' | 'dawn'
+  // after the stronghold
+  | 'fallen' | 'avenged' | 'throne' | 'prosper'
+  | 'overrun' | 'ashes' | 'grave' | 'over';
 
 export interface Slide {
   art: SlideArt;

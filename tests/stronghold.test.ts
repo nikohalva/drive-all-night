@@ -38,10 +38,10 @@ test('one mine is the stronghold: always hostile, whatever you do', () => {
   }
 });
 
-test('you can attack once every other mine is your ally', () => {
+test('you can attack once four mines are your allies', () => {
   expect(others).toHaveLength(11);
   expect(allyCount(allied(10))).toBe(10);
-  expect(siegeReady(allied(10))).toBe(false);
+  expect(siegeReady(allied(3))).toBe(false);
   expect(siegeReady(allied(11))).toBe(true);
 });
 
@@ -55,11 +55,11 @@ test('winning makes the stronghold yours', () => {
 
 test('the garrison is strong, and allied clans ride with you', () => {
   const garrison = makeGarrison();
-  expect(garrison.map((p) => p.role)).toEqual(['champion', 'champion', 'crawler', 'mortar', 'mortar']);
+  expect(garrison.map((p) => p.role)).toEqual(['champion', 'crawler', 'mortar', 'mortar']);
   expect(garrison.filter((p) => p.row === 'back')).toHaveLength(2);
   const b = startBattle(allied(11), garrison, [makeClanRider(10), makeClanRider(10)], 'ALLIED CLANS');
   expect(b.units.filter((u) => u.ally)).toHaveLength(2);
-  expect(b.units.filter((u) => u.side === 'enemy')).toHaveLength(5);
+  expect(b.units.filter((u) => u.side === 'enemy')).toHaveLength(4);
 });
 
 test('the baron rolls out when the gate falls, and only then can you win', () => {

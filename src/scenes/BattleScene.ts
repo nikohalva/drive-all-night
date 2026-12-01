@@ -61,6 +61,10 @@ export interface BattleData {
   reserve?: Pirate[];
   /** The clan whose riders these allies are. */
   allyClan?: string;
+  /** The stronghold: losing it ends the game. */
+  finalStand?: boolean;
+  /** A line for the log as the fight starts. */
+  news?: string;
 }
 
 type Phase = 'order' | 'target' | 'resolving' | 'over';
@@ -71,6 +75,8 @@ export class BattleScene extends Phaser.Scene {
   private allies0: Pirate[] = [];
   private reserve0: Pirate[] = [];
   private allyClan?: string;
+  private finalStand = false;
+  private news?: string;
   private battle!: BattleState;
   private rng = makeRng(1);
   /** Q was pressed: your remaining vehicles this round act on their own. */
@@ -92,11 +98,14 @@ export class BattleScene extends Phaser.Scene {
     this.allies0 = (data.allies ?? []).map((e) => ({ ...e }));
     this.reserve0 = (data.reserve ?? []).map((e) => ({ ...e }));
     this.allyClan = data.allyClan;
+    this.finalStand = !!data.finalStand;
+    this.news = data.news;
   }
 
   create(): void {
     this.rng = makeRng(randomSeed());
     this.battle = startRound(startBattle(getState(), this.enemies0, this.allies0, this.allyClan, this.reserve0), this.rng);
+    if (this.news) this.battle.log.push(this.news);
     this.autoRound = false;
     this.menu = 0;
     this.phase = 'order';
@@ -333,6 +342,8 @@ export class BattleScene extends Phaser.Scene {
       this.resultLines = ['VICTORY', `+${loot.credits} CR   +${gained} X`];
     } else if (this.battle.outcome === 'fled') {
       this.resultLines = ['THE CARAVAN GOT AWAY'];
+    } else if (this.finalStand) {
+      this.resultLines = ['THE BARON HAS YOU'];
     } else {
       const taken = Math.floor(state.credits);
       this.resultLines = ['THEY STRIPPED YOUR CARGO'];

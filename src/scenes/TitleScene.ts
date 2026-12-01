@@ -17,7 +17,7 @@ const H = VIEW.H;
 const S = H / 270;
 const hex = (c: string): number => parseInt(c.slice(1), 16);
 
-/** Title screen: CONTINUE (only with a usable save), NEW GAME, STORY and the end game test. */
+/** Title screen: CONTINUE (only with a usable save), NEW GAME, the story slides and the end game test. */
 export class TitleScene extends Phaser.Scene {
   private items: { label: string; run: () => void }[] = [];
   private choice = 0;
@@ -72,6 +72,10 @@ export class TitleScene extends Phaser.Scene {
     });
     // watch the opening again without touching the save
     this.items.push({ label: 'STORY', run: () => this.scene.start('intro', { next: 'title' }) });
+    // both endings can be watched from here too
+    for (const [label, story] of [['VICTORY SLIDES', 'victory'], ['GAME OVER SLIDES', 'defeat']] as const) {
+      this.items.push({ label, run: () => this.scene.start('intro', { story, next: 'title' }) });
+    }
     // a late game for trying the last fight; the saved game is left alone
     this.items.push({
       label: 'TEST END GAME SCENARIO',
@@ -112,7 +116,7 @@ export class TitleScene extends Phaser.Scene {
       const selected = i === this.choice;
       const text = selected ? `> ${item.label} <` : item.label;
       return this.add
-        .image(W / 2, Math.round(132 * S) + i * 22, ensureLabel(this, text, selected ? PAL.white : '#8a7aaa', selected ? `${PAL.pink}88` : undefined))
+        .image(W / 2, Math.round(132 * S) + i * 18, ensureLabel(this, text, selected ? PAL.white : '#8a7aaa', selected ? `${PAL.pink}88` : undefined))
         .setScale(2)
         .setOrigin(0.5, 0)
         .setDepth(10);
