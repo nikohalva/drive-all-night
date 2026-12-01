@@ -24,6 +24,7 @@ import {
   type OrderType,
   type Unit,
 } from '../sim/battle';
+import { COLUMN_X, unitSpot } from '../sim/battle-layout';
 import { applyInjuries, grantXp, levelUps } from '../sim/crew';
 import { CREW_XP } from '../config/crew';
 import type { Pirate } from '../sim/pirates';
@@ -34,9 +35,6 @@ import { makeRng, randomSeed } from '../sim/rng';
 const W = VIEW.W;
 const H = VIEW.H;
 const PANEL_Y = H - 88;
-const COLUMN_X = { player: { front: 250, back: 140 }, enemy: { front: 400, back: 510 } } as const;
-const ROW_STEP = 50;
-const CENTRE_Y = 150;
 /** How long a turn is left on screen, and the pause before a raider moves. */
 const TURN_PAUSE_MS = 450;
 const ENEMY_PAUSE_MS = 350;
@@ -147,13 +145,10 @@ export class BattleScene extends Phaser.Scene {
     this.layoutSprites();
   }
 
-  /** Where each unit stands: its side and row pick the column, its place in the row the height. */
+  /** Where each unit stands: its side, its row and its place in the row. */
   private positionOf(u: Unit): { x: number; y: number } {
     const rowMates = this.battle.units.filter((x) => x.side === u.side && x.row === u.row);
-    const i = rowMates.findIndex((x) => x.uid === u.uid);
-    // a crowded row closes up so it stays between the headings and the order panel
-    const step = Math.min(ROW_STEP, 160 / Math.max(1, rowMates.length - 1));
-    return { x: COLUMN_X[u.side][u.row], y: Math.round(CENTRE_Y + (i - (rowMates.length - 1) / 2) * step) };
+    return unitSpot(u.side, u.row, rowMates.findIndex((x) => x.uid === u.uid), rowMates.length);
   }
 
   private layoutSprites(): void {
