@@ -72,23 +72,29 @@ export function makeBaronParty(_rng: Rng, level: number, temper: Temper): Pirate
   return party;
 }
 
-/** What holds the stronghold. */
+const stronghold = (
+  name: string,
+  role: Pirate['role'],
+  row: 'front' | 'back',
+  hp: number,
+  damage: number,
+  armor: number,
+  speed: number,
+  shots = 1,
+): Pirate => ({ name, role, row, level: 12, longRange: row === 'back', hp, maxHp: hp, damage, accuracy: 0.75, armor, speed, shots });
+
+const champion = (): Pirate => stronghold('BARON CHAMPION', 'champion', 'front', 295, 39, 10, 95, 2);
+const crawler = (): Pirate => stronghold('WAR CRAWLER', 'crawler', 'front', 210, 33, 8, 80);
+const mortar = (): Pirate => stronghold('SIEGE MORTAR', 'mortar', 'back', 155, 41, 4, 60);
+
+/** What meets you at the stronghold's gate. */
 export function makeGarrison(): Pirate[] {
-  const unit = (
-    name: string,
-    role: Pirate['role'],
-    row: 'front' | 'back',
-    hp: number,
-    damage: number,
-    armor: number,
-    speed: number,
-  ): Pirate => ({ name, role, row, level: 12, longRange: row === 'back', hp, maxHp: hp, damage, accuracy: 0.7, armor, speed });
-  return [
-    unit('BARON CHAMPION', 'champion', 'front', 240, 34, 6, 80),
-    unit('WAR CRAWLER', 'crawler', 'front', 140, 24, 5, 70),
-    unit('WAR CRAWLER', 'crawler', 'back', 140, 24, 5, 70),
-    unit('SIEGE MORTAR', 'mortar', 'back', 90, 28, 1, 55),
-  ];
+  return [champion(), champion(), crawler(), mortar(), mortar()];
+}
+
+/** The baron comes out once the gate has fallen: a war rig that fires four times a turn. */
+export function makeBaronGuard(): Pirate[] {
+  return [stronghold('BARON IRONCLAD', 'champion', 'front', 980, 45, 14, 100, 4), crawler(), mortar()];
 }
 
 /** An allied clan rider who fights beside the caravan. */

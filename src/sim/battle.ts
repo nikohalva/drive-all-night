@@ -67,6 +67,8 @@ export interface BattleState {
   smoke: number;
   /** Everything fired in the last round, in order. */
   shots: Shot[];
+  /** Enemies still to come out, once the ones on the field are beaten. */
+  reserve?: Unit[];
   /** This round's turn order, fastest first, and how far through it we are. */
   queue: string[];
   turn: number;
@@ -89,7 +91,29 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export const isAlive = (u: Unit): boolean => u.hp > 0;
 export const living = (b: BattleState, side: Side): Unit[] => b.units.filter((u) => u.side === side && isAlive(u));
 
-export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = [], allyClan?: string): BattleState {
+const enemyUnit = (p: Pirate, uid: string): Unit => ({
+  uid,
+  side: 'enemy',
+  name: p.name,
+  role: p.role,
+  row: p.row,
+  hp: p.hp,
+  maxHp: p.maxHp,
+  armor: p.armor,
+  speed: p.speed,
+  guns: Array.from({ length: p.shots ?? 1 }, () => ({ name: p.name, damage: p.damage, accuracy: p.accuracy })),
+  longRange: p.longRange,
+  heal: 0,
+  level: p.level,
+});
+
+export function startBattle(
+  s: GameState,
+  enemies: Pirate[],
+  allies: Pirate[] = [],
+  allyClan?: string,
+  reserve: Pirate[] = [],
+): BattleState {
   const stats = vehicleStats(s.vehicle);
   const units: Unit[] = [
     {
@@ -147,28 +171,13 @@ export function startBattle(s: GameState, enemies: Pirate[], allies: Pirate[] = 
       ally: true,
     }),
   );
-  enemies.forEach((p, i) =>
-    units.push({
-      uid: `enemy-${i}`,
-      side: 'enemy',
-      name: p.name,
-      role: p.role,
-      row: p.row,
-      hp: p.hp,
-      maxHp: p.maxHp,
-      armor: p.armor,
-      speed: p.speed,
-      guns: [{ name: p.name, damage: p.damage, accuracy: p.accuracy }],
-      longRange: p.longRange,
-      heal: 0,
-      level: p.level,
-    }),
-  );
+  units.push(...enemies.map((p, i) => enemyUnit(p, `enemy-${i}`)));
   return {
     round: 1,
     units,
     repairKits: s.vehicle.repairKits,
     smoke: s.vehicle.smoke ?? 0,
+    ...(reserve.length > 0 ? { reserve: reserve.map((p, i) => enemyUnit(p, `reserve-${i}`)) } : {}),
     shots: [],
     queue: [],
     turn: 0,
@@ -279,6 +288,12 @@ export function takeTurn(b: BattleState, order: Order | undefined, rng: Rng): Ba
     return finish(state, 'lost');
   }
   if (living(state, 'enemy').length === 0) {
+    if (state.reserve?.length) {
+      // the next wave takes the field and everyone rolls afresh
+      const wave = [...units.filter((u) => u.side === 'player'), ...state.reserve];
+      const log = [...state.log, `${state.reserve[0].name} rolls out!`].slice(-MAX_LOG);
+      return startRound({ ...state, units: wave, reserve: undefined, round: state.round + 1, log }, rng);
+    }
     state.log.push('The attackers are finished.');
     return finish(state, 'won');
   }
@@ -401,9 +416,10 @@ function attack(state: BattleState, e: Unit, rng: Rng): void {
   const log = (line: string): void => {
     state.log.push(line);
   };
-  const target = targetsFor(state, e, false).sort((a, c) => Number(!!a.smoke) - Number(!!c.smoke) || a.hp - c.hp)[0];
-  if (!target) return;
   for (const gun of e.guns) {
+    // each shot looks again: a kill sends the next one somewhere new
+    const target = targetsFor(state, e, false).sort((a, c) => Number(!!a.smoke) - Number(!!c.smoke) || a.hp - c.hp)[0];
+    if (!target) return;
     const landed = rng() < gun.accuracy * (target.smoke ? SMOKE.hitFactor : 1);
     state.shots.push({ from: e.uid, to: target.uid, gun: gun.name, role: e.role, hit: landed, hostile: true });
     if (!landed) {

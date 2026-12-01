@@ -57,6 +57,8 @@ const ORDER_LABEL: Record<OrderType, string> = {
 export interface BattleData {
   enemies: Pirate[];
   allies?: Pirate[];
+  /** A second wave that takes the field when the first is beaten. */
+  reserve?: Pirate[];
   /** The clan whose riders these allies are. */
   allyClan?: string;
 }
@@ -67,6 +69,7 @@ type Phase = 'order' | 'target' | 'resolving' | 'over';
 export class BattleScene extends Phaser.Scene {
   private enemies0: Pirate[] = [];
   private allies0: Pirate[] = [];
+  private reserve0: Pirate[] = [];
   private allyClan?: string;
   private battle!: BattleState;
   private rng = makeRng(1);
@@ -87,12 +90,13 @@ export class BattleScene extends Phaser.Scene {
   init(data: BattleData): void {
     this.enemies0 = data.enemies.map((e) => ({ ...e }));
     this.allies0 = (data.allies ?? []).map((e) => ({ ...e }));
+    this.reserve0 = (data.reserve ?? []).map((e) => ({ ...e }));
     this.allyClan = data.allyClan;
   }
 
   create(): void {
     this.rng = makeRng(randomSeed());
-    this.battle = startRound(startBattle(getState(), this.enemies0, this.allies0, this.allyClan), this.rng);
+    this.battle = startRound(startBattle(getState(), this.enemies0, this.allies0, this.allyClan, this.reserve0), this.rng);
     this.autoRound = false;
     this.menu = 0;
     this.phase = 'order';
@@ -112,6 +116,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(): void {
+    this.makeSprites();
     this.layoutSprites();
     this.redraw();
   }
@@ -120,7 +125,13 @@ export class BattleScene extends Phaser.Scene {
 
   private makeSprites(): void {
     const s = getState();
+    for (const [uid, img] of this.sprites) {
+      if (this.battle.units.some((u) => u.uid === uid)) continue;
+      img.destroy();
+      this.sprites.delete(uid);
+    }
     for (const u of this.battle.units) {
+      if (this.sprites.has(u.uid)) continue;
       let key: string;
       let scale = 2;
       if (u.role === 'lead') {
@@ -131,6 +142,8 @@ export class BattleScene extends Phaser.Scene {
         key = ensureCaravanTextures(this, e!)[0];
       } else {
         key = ensureEnemyTexture(this, u.role, u.level ?? 1);
+        // the baron's own war rig towers over the rest
+        if (u.guns.length >= 4) scale = 3;
       }
       // player sprites face up and enemy sprites face down; a quarter turn faces each at the other side
       const rotation = u.ally ? -Math.PI / 2 : Math.PI / 2;
@@ -142,12 +155,11 @@ export class BattleScene extends Phaser.Scene {
       }
       this.sprites.set(u.uid, img);
     }
-    this.layoutSprites();
   }
 
   /** Where each unit stands: its side, its row and its place in the row. */
-  private positionOf(u: Unit): { x: number; y: number } {
-    const rowMates = this.battle.units.filter((x) => x.side === u.side && x.row === u.row);
+  private positionOf(u: Unit, units = this.battle.units): { x: number; y: number } {
+    const rowMates = units.filter((x) => x.side === u.side && x.row === u.row);
     return unitSpot(u.side, u.row, rowMates.findIndex((x) => x.uid === u.uid), rowMates.length);
   }
 
@@ -267,8 +279,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.battle.round !== before.round) this.autoRound = false;
     const flight = shotsDuration(this.battle.shots.length);
     playShots(this, this.battle.shots, (uid) => {
-      const u = this.battle.units.find((x) => x.uid === uid);
-      return u ? this.positionOf(u) : null;
+      // the volley that ends a wave still has to land on the ones who just left the field
+      const units = this.battle.units.some((x) => x.uid === uid) ? this.battle.units : before.units;
+      const u = units.find((x) => x.uid === uid);
+      return u ? this.positionOf(u, units) : null;
     });
     if (this.battle.outcome !== 'ongoing') {
       this.phase = 'over';
@@ -305,10 +319,10 @@ export class BattleScene extends Phaser.Scene {
   private finish(): void {
     sound.play(this.battle.outcome === 'lost' ? 'lose' : 'win');
     const state = getState();
-    const loot = this.battle.outcome === 'won' ? battleLoot(this.enemies0, this.rng) : { credits: 0, cargo: 0 };
+    const loot = this.battle.outcome === 'won' ? battleLoot([...this.enemies0, ...this.reserve0], this.rng) : { credits: 0, cargo: 0 };
     const hurt = applyInjuries(state, applyBattleResult(state, this.battle, loot), this.rng);
     const salvage =
-      this.battle.outcome === 'won' ? applySalvage(hurt.state, this.enemies0, this.rng) : { state: hurt.state, report: [] };
+      this.battle.outcome === 'won' ? applySalvage(hurt.state, [...this.enemies0, ...this.reserve0], this.rng) : { state: hurt.state, report: [] };
     const next = grantXp(salvage.state, this.battle.outcome === 'won' ? CREW_XP.BATTLE : 0);
     const report = hurt.report;
     const risen = levelUps(salvage.state, next);

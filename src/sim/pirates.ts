@@ -19,6 +19,8 @@ export interface Pirate {
   accuracy: number;
   armor: number;
   speed: number;
+  /** Shots per turn, each at whoever is weakest by then; one when absent. */
+  shots?: number;
 }
 
 const NAMES = ['Razor Kite', 'Ash Vulture', 'Neon Shrike', 'Gutter Hawk', 'Dust Raptor', 'Cinder Gull'];

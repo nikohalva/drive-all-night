@@ -9,10 +9,10 @@ const side = (s: 'player' | 'enemy', front: number, back: number) => [
   ...Array.from({ length: back }, (_, i) => unitSpot(s, 'back', i, back)),
 ];
 
-test('a small row stands in one column, as before', () => {
+test('a small row stands in one column', () => {
   expect(unitSpot('player', 'front', 0, 1)).toEqual({ x: 250, y: 150 });
-  expect(unitSpot('enemy', 'back', 1, 3)).toEqual({ x: 510, y: 150 });
-  expect(unitSpot('player', 'back', 0, 3)).toEqual({ x: 140, y: 100 });
+  expect(unitSpot('enemy', 'back', 1, 3)).toEqual({ x: 510, y: 165 });
+  expect(unitSpot('player', 'back', 0, 3)).toEqual({ x: 140, y: 105 });
 });
 
 test('no two units of a big caravan share the same space', () => {

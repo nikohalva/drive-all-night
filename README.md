@@ -13,6 +13,10 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.25.0-alpha (2026-12-01)
+
+- The stronghold is a real boss fight: a much tougher gate garrison, then the Baron Ironclad as a second wave
+
 ### 0.24.0-alpha (2026-12-01)
 
 - Title menu: TEST END GAME SCENARIO, a ready-made late game for trying the last fight. It never touches your saved game
