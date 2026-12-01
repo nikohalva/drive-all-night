@@ -385,3 +385,7 @@ One of the twelve night baron mines (a different one in each world) will never d
 - **Night baron war parties:** hunt near hostile mines.
 - **Breakdown:** your rig stops at 0 fuel or 0 hull. The first call for help is free; later ones can cost a fee, draw raiders or arrive too late.
 - **Dawn:** if it catches you, the rig is destroyed and you reload your save.
+
+## Test end game scenario
+
+**TEST END GAME SCENARIO** on the title menu starts a ready-made late game: a Juggernaut with the best parts, six MK3 gunships with veteran crews, 100000 credits and every mine but the stronghold allied. You start inside the city that is drawing level with the stronghold. Nothing in this run is saved, so your own game is untouched; if you are destroyed the scenario starts again.

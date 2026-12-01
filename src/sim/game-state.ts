@@ -43,6 +43,8 @@ export interface GameState {
   wrecks: { found: string[]; searched: string[] };
   /** Standing with each night baron you have dealt with (mine id -> relation). */
   barons: Record<string, { standing: number; allied: boolean }>;
+  /** A practice scenario: it is never written over your saved game. */
+  testRun?: boolean;
   /** Mines you have taken by force. */
   captured?: string[];
 }

@@ -27,7 +27,7 @@ import {
 } from '../sim/economy';
 import type { GameState } from '../sim/game-state';
 import { hash2 } from '../sim/rng';
-import { saveGame } from '../sim/save';
+import { saveFailure, saveGame } from '../sim/save';
 import { cycleFit, escortFitRows, fitChoice, fitRows, shopRows, shopSection, type FitRow } from '../sim/shop';
 import { fitEscort, partValue, sellPart, unfitEscort, type PartSource } from '../sim/outfit';
 import { escortStats, vehicleResale } from '../sim/escort-stats';
@@ -134,7 +134,7 @@ export class CityScene extends Phaser.Scene {
     // docking autosaves, so every visit is a checkpoint
     const saved = saveGame(getState());
     const due = wagesDue(getState());
-    const docked = saved ? 'DOCKED. GAME AUTOSAVED' : 'DOCKED. COULD NOT SAVE';
+    const docked = saved ? 'DOCKED. GAME AUTOSAVED' : `DOCKED. ${saveFailure(getState())}`;
     this.message = { text: due > 0 ? `${docked}. CREW WAGES DUE: ${due} CR (CREW TAB)` : docked, good: saved };
 
     this.bindKeys();
@@ -566,7 +566,7 @@ export class CityScene extends Phaser.Scene {
         return;
       case 'SAVE':
         if (saveGame(getState())) this.say('GAME SAVED');
-        else this.say('COULD NOT SAVE', false);
+        else this.say(saveFailure(getState()), false);
         break;
       case 'LEAVE':
         this.leave();

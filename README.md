@@ -13,6 +13,11 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.24.0-alpha (2026-12-01)
+
+- Title menu: TEST END GAME SCENARIO, a ready-made late game for trying the last fight. It never touches your saved game
+- Battle: a big caravan spreads into two columns instead of piling up
+
 ### 0.23.0-alpha (2026-11-30)
 
 - One night baron mine is now a stronghold: always hostile and closed to you. Ally every other mine, then attack it and take it.

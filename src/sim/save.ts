@@ -181,7 +181,7 @@ export function deserialize(raw: string | null, release: string = appVersion): G
 }
 
 export function saveGame(s: GameState, kv: KV | null = safeStorage()): boolean {
-  if (!kv) return false;
+  if (!kv || s.testRun) return false;
   try {
     kv.setItem(SAVE_KEY, serialize(s));
     return true;
@@ -189,6 +189,9 @@ export function saveGame(s: GameState, kv: KV | null = safeStorage()): boolean {
     return false;
   }
 }
+
+/** What to tell the player when saveGame returns false. */
+export const saveFailure = (s: GameState): string => (s.testRun ? 'TEST RUN: NOT SAVED' : 'COULD NOT SAVE');
 
 export function loadGame(kv: KV | null = safeStorage(), release: string = appVersion): GameState | null {
   if (!kv) return null;

@@ -1,6 +1,7 @@
 import { RENDER_SCALE } from '../config/view';
 import { sound } from '../audio/engine';
 import Phaser from 'phaser';
+import { endGameScenario } from '../sim/end-game';
 import { CITY_DOCK_Y, CITY_H, CITY_W, ESCORT_H, rigLayout, rigSignature } from '../art/painters';
 import { ensureCityTexture, ensureCaravanTextures, ensureMineTexture, ensureRigTextures } from '../art/textures';
 import { BALANCE } from '../config/balance';
@@ -139,7 +140,7 @@ export class DriveScene extends Phaser.Scene {
     this.frozen = frozen;
   }
 
-  create(): void {
+  create(data?: { dockAt?: CityId }): void {
     this.unstick();
     const s = getState();
     this.k = { x: s.player.x, y: s.player.y, heading: s.player.heading, vx: 0, vy: 0 };
@@ -219,6 +220,11 @@ export class DriveScene extends Phaser.Scene {
 
     hooks.onDestroyed = (reason) => this.handleDestroyed(reason);
     if (!this.scene.isActive('hud')) this.scene.launch('hud');
+    // a game can open inside a city instead of on the road
+    if (data?.dockAt) {
+      this.dockCity = data.dockAt;
+      this.enterCity();
+    }
   }
 
   update(time: number, delta: number): void {
@@ -715,12 +721,13 @@ export class DriveScene extends Phaser.Scene {
     this.frozen = true;
     ui.message = reason === 'dawn' ? 'THE DAWN CAUGHT YOU' : 'BURNED BY THE SUN';
     this.time.delayedCall(2000, () => {
-      const saved = loadGame() ?? newGame(getState().seed);
+      const run = getState();
+      const saved = run.testRun ? endGameScenario(run.seed) : (loadGame() ?? newGame(run.seed));
       this.restarting = true;
       setState(saved);
       resetDepletion();
       ui.message = null;
-      this.scene.restart();
+      this.scene.restart(run.testRun ? { dockAt: nearestCity(saved.player.x, saved.player.y, saved.t).id } : {});
     });
   }
 }
