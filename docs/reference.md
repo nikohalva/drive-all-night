@@ -379,7 +379,7 @@ One of the twelve night baron mines (a different one in each world) will never d
 - **Your riders:** one allied rider for every 3 allies, up to 3, shooting from your back row.
 - **The fight:** two waves. At the gate: a Baron Champion (two shots), a War Crawler and two Siege Mortars. When they fall the **Baron Ironclad** rolls out, firing four times a turn, with a War Crawler and a Siege Mortar. Nothing is repaired between the waves.
 - **Winning:** victory slides, the mine is yours as its new baron, and the game is saved.
-- **Losing:** game over slides, then the title screen. Nothing is saved, so **CONTINUE** returns to your last save. Fleeing is not a defeat. Both sets of slides can also be watched from the title menu.
+- **Losing:** game over slides, then the title screen. Nothing is saved, so **CONTINUE** returns to your last save. Fleeing is not a defeat. Both sets of slides can also be watched from the title menu in test mode (below).
 
 - **Winning:** the mine is yours. It counts as an ally: rest, save, repairs and treatment on arrival, and riders in nearby fights.
 
@@ -391,6 +391,10 @@ One of the twelve night baron mines (a different one in each world) will never d
 - **Breakdown:** your rig stops at 0 fuel or 0 hull. The first call for help is free; later ones can cost a fee, draw raiders or arrive too late.
 - **Dawn:** if it catches you, the rig is destroyed and you reload your save.
 
-## Test end game scenario
+## Test mode
 
-**TEST END GAME SCENARIO** on the title menu starts a ready-made late game: a Juggernaut with the best parts, six MK3 gunships with veteran crews, 100000 credits, seven clans allied, two wary and two hostile. You start inside the city that is drawing level with the stronghold. Nothing in this run is saved, so your own game is untouched; if you are destroyed the scenario starts again.
+Add `?test` to the game's address to get **VICTORY SLIDES**, **GAME OVER SLIDES** and **TEST END GAME SCENARIO** on the title menu. Without it they are hidden.
+
+### Test end game scenario
+
+**TEST END GAME SCENARIO** starts a ready-made late game: a Juggernaut with the best parts, six MK3 gunships with veteran crews, 100000 credits, seven clans allied, two wary and two hostile. You start inside the city that is drawing level with the stronghold. Nothing in this run is saved, so your own game is untouched; if you are destroyed the scenario starts again.

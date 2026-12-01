@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PAL } from '../art/palette';
+import { showTestMenu } from '../config/test-menu';
 import { VERSION_LABEL } from '../config/version';
 import { VIEW } from '../config/view';
 import { ensureLabel, ensureRigTextures } from '../art/textures';
@@ -17,7 +18,7 @@ const H = VIEW.H;
 const S = H / 270;
 const hex = (c: string): number => parseInt(c.slice(1), 16);
 
-/** Title screen: CONTINUE (only with a usable save), NEW GAME, the story slides and the end game test. */
+/** Title screen: CONTINUE (only with a usable save), NEW GAME and STORY (and, with ?test, the endings and the end game test). */
 export class TitleScene extends Phaser.Scene {
   private items: { label: string; run: () => void }[] = [];
   private choice = 0;
@@ -72,20 +73,23 @@ export class TitleScene extends Phaser.Scene {
     });
     // watch the opening again without touching the save
     this.items.push({ label: 'STORY', run: () => this.scene.start('intro', { next: 'title' }) });
-    // both endings can be watched from here too
-    for (const [label, story] of [['VICTORY SLIDES', 'victory'], ['GAME OVER SLIDES', 'defeat']] as const) {
-      this.items.push({ label, run: () => this.scene.start('intro', { story, next: 'title' }) });
+    // spoilers and shortcuts: only when asked for in the address
+    if (showTestMenu(window.location.search)) {
+      // both endings can be watched from here too
+      for (const [label, story] of [['VICTORY SLIDES', 'victory'], ['GAME OVER SLIDES', 'defeat']] as const) {
+        this.items.push({ label, run: () => this.scene.start('intro', { story, next: 'title' }) });
+      }
+      // a late game for trying the last fight; the saved game is left alone
+      this.items.push({
+        label: 'TEST END GAME SCENARIO',
+        run: () => {
+          const run = endGameScenario(randomSeed());
+          setState(run);
+          resetDepletion();
+          this.scene.start('drive', { dockAt: nearestCity(run.player.x, run.player.y, run.t).id });
+        },
+      });
     }
-    // a late game for trying the last fight; the saved game is left alone
-    this.items.push({
-      label: 'TEST END GAME SCENARIO',
-      run: () => {
-        const run = endGameScenario(randomSeed());
-        setState(run);
-        resetDepletion();
-        this.scene.start('drive', { dockAt: nearestCity(run.player.x, run.player.y, run.t).id });
-      },
-    });
     this.choice = 0;
 
     this.add.image(W - 6, 6, ensureLabel(this, VERSION_LABEL, '#c8b8e8')).setOrigin(1, 0).setDepth(10);

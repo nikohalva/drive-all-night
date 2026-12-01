@@ -13,6 +13,10 @@ Components, upgrades and rules: [game reference](docs/reference.md).
 Newest first. The version number lives in `package.json` and is shown on the title screen.
 A new feature raises the middle number, a fix or small addition the last one.
 
+### 0.26.1-alpha (2026-12-01)
+
+- The ending slides and test scenario are hidden from the title menu
+
 ### 0.26.0-alpha (2026-12-01)
 
 - Attack the stronghold with 4 or more allies; the other clans may side with the baron
