@@ -375,7 +375,7 @@ One of the twelve night baron mines (a different one in each world) will never d
 
 - **Finding it:** it is announced when your caravan first sees it, drawn as a red cross in a box on the map, and listed first under Places.
 - **Attacking:** swear an alliance with all **11** other mines, then go to its gate at night and press **E**. Vacant mines do not count.
-- **The fight:** a Baron Champion, two War Crawlers and a Siege Mortar, with two allied clan riders beside you. Losing costs what you carry, like any fight.
+- **The fight:** two waves, with two allied clan riders shooting from your back row. At the gate: two Baron Champions (two shots each), a War Crawler and two Siege Mortars. When they fall the **Baron Ironclad** rolls out, firing four times a turn, with a War Crawler and a Siege Mortar. Nothing is repaired between the waves, so bring a full caravan, repair kits and smoke. Losing costs what you carry, like any fight.
 - **Winning:** the mine is yours. It counts as an ally: rest, save, repairs and treatment on arrival, and riders in nearby fights.
 
 ## Enemies and rescue

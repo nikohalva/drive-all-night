@@ -1,6 +1,6 @@
-import { battleLoot, startBattle } from '../src/sim/battle';
+import { battleLoot, living, startBattle, startRound, takeTurn } from '../src/sim/battle';
 import { makePirateGroup } from '../src/sim/pirates';
-import { makeClanRider, makeGarrison } from '../src/sim/raids';
+import { makeBaronGuard, makeClanRider, makeGarrison } from '../src/sim/raids';
 import { newGame, type GameState } from '../src/sim/game-state';
 import {
   adjustStanding,
@@ -55,11 +55,26 @@ test('winning makes the stronghold yours', () => {
 
 test('the garrison is strong, and allied clans ride with you', () => {
   const garrison = makeGarrison();
-  expect(garrison.map((p) => p.role)).toEqual(['champion', 'crawler', 'crawler', 'mortar']);
+  expect(garrison.map((p) => p.role)).toEqual(['champion', 'champion', 'crawler', 'mortar', 'mortar']);
   expect(garrison.filter((p) => p.row === 'back')).toHaveLength(2);
   const b = startBattle(allied(11), garrison, [makeClanRider(10), makeClanRider(10)], 'ALLIED CLANS');
   expect(b.units.filter((u) => u.ally)).toHaveLength(2);
-  expect(b.units.filter((u) => u.side === 'enemy')).toHaveLength(4);
+  expect(b.units.filter((u) => u.side === 'enemy')).toHaveLength(5);
+});
+
+test('the baron rolls out when the gate falls, and only then can you win', () => {
+  const rng = () => 0;
+  const started = startRound(startBattle(allied(11), makeGarrison(), [], undefined, makeBaronGuard()), rng);
+  // one gate defender left, nearly done for, and it is your turn
+  const units = started.units.map((u) => (u.side !== 'enemy' ? u : { ...u, hp: u.uid === 'enemy-0' ? 1 : 0 }));
+  const after = takeTurn({ ...started, units, queue: ['lead'], turn: 0 }, { type: 'fire', target: 'enemy-0' }, rng);
+  expect(after.outcome).toBe('ongoing');
+  expect(living(after, 'enemy').map((u) => u.name)).toEqual(['BARON IRONCLAD', 'WAR CRAWLER', 'SIEGE MORTAR']);
+  expect(living(after, 'enemy')[0].guns).toHaveLength(4);
+  expect(after.queue).toContain('reserve-0');
+  expect(after.log.join(' ')).toContain('BARON IRONCLAD rolls out');
+  const finished = { ...after, units: after.units.map((u) => (u.side === 'enemy' ? { ...u, hp: u.uid === 'reserve-0' ? 1 : 0 } : u)), queue: ['lead'], turn: 0 };
+  expect(takeTurn(finished, { type: 'fire', target: 'reserve-0' }, rng).outcome).toBe('won');
 });
 
 test('a fight leaves only a little cargo behind, however strong the raiders', () => {

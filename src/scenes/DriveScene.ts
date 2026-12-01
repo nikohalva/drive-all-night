@@ -61,6 +61,7 @@ import {
   isCaravanWeak,
   makeBaronParty,
   makeClanRider,
+  makeBaronGuard,
   makeGarrison,
   makeRobberGroup,
   robberChancePerSecond,
@@ -614,7 +615,9 @@ export class DriveScene extends Phaser.Scene {
     this.besieging = true;
     this.scene.launch('battle', {
       enemies: makeGarrison(),
-      allies: [makeClanRider(10), makeClanRider(10)],
+      reserve: makeBaronGuard(),
+      // the riders shoot from behind your line
+      allies: [makeClanRider(10), makeClanRider(10)].map((r) => ({ ...r, row: 'back' as const })),
       allyClan: 'ALLIED CLANS',
     });
   }
